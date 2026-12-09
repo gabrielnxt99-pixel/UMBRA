@@ -39,6 +39,8 @@ public final class UmbraUpdater {
     /** Resultado da ultima verificacao feita pelo botao (para mostrar na tela). */
     public static volatile String status = null;
     public static volatile long statusAte = 0;
+    /** true quando a verificacao foi pedida pelo /umbraupdate (resultado vai pro chat) */
+    public static volatile boolean pedidoPeloChat = false;
 
     private static volatile boolean verificando = false;
     private static volatile boolean fecharQuandoPronto = false;

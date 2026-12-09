@@ -14,6 +14,7 @@ public class UmbraUpdateCommand extends CommandBase {
 
     @Override
     public void processCommand(ICommandSender sender, String[] args) {
+        UmbraUpdater.pedidoPeloChat = true;
         if (UmbraUpdater.novaBuild <= 0 || (args.length > 0 && args[0].equalsIgnoreCase("check"))) {
             UmbraUpdater.verificar(true); // o resultado aparece no chat
             return;
