@@ -31,7 +31,8 @@ public final class UmbraCosmetics {
     public static final Map<String, String[][]> ESTILOS = new LinkedHashMap<String, String[][]>();
     static {
         ESTILOS.put(AURA, new String[][]{{"halo", "Halo"}, {"orbs", "Orbs"}, {"full", "Full"}});
-        ESTILOS.put(WINGS, new String[][]{{"dragon", "Dragon"}, {"angel", "Angel"}, {"demon", "Demon"}});
+        ESTILOS.put(WINGS, new String[][]{{"galaxy", "Galaxy"}, {"crystal", "Crystal"}, {"prism", "Rainbow"},
+                {"chains", "Chains"}, {"seraph", "Seraph"}, {"dragon", "Dragon"}, {"angel", "Angel"}, {"demon", "Demon"}});
         ESTILOS.put(PET, new String[][]{{"dragon1", "1 Dragon"}, {"dragon2", "2 Dragons"}, {"dragon3", "3 Dragons"}});
         ESTILOS.put(GLOVES, new String[][]{{"classic", "Classic"}, {"boxing", "Boxing"}});
     }
@@ -89,6 +90,11 @@ public final class UmbraCosmetics {
     public static final Map<String, Map<String, String>> OUTROS = new ConcurrentHashMap<String, Map<String, String>>();
 
     private UmbraCosmetics() {}
+
+    /** Asas desenhadas (textura propria): a cor nao muda nada nelas. */
+    public static boolean temCoresProprias(String categoria, String estilo) {
+        return WINGS.equals(categoria) && LayerUmbraCosmetics.asaDesenhada(estilo) != null;
+    }
 
     public static String estilo(String valor) {
         if (valor == null || valor.isEmpty()) return "";

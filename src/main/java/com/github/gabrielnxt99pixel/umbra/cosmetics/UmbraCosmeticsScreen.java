@@ -119,7 +119,14 @@ public class UmbraCosmeticsScreen extends GuiScreen {
         }
         y += 26;
 
-        // cores
+        // cores (asas desenhadas usam as cores do proprio desenho)
+        if (UmbraCosmetics.temCoresProprias(cat, atual)) {
+            fontRendererObj.drawString("COLOR", ax, y, 0xFFB79CF0);
+            fontRendererObj.drawString("This design uses its own colors", ax, y + 12, CINZA);
+            fontRendererObj.drawString("Visible to everyone using UMBRA", ax, py + ph - 16, 0xFF6F6585);
+            super.drawScreen(mx, my, partialTicks);
+            return;
+        }
         fontRendererObj.drawString("COLOR", ax, y, 0xFFB79CF0);
         y += 11;
         String corAtual = UmbraCosmetics.corEscolhida(cat);

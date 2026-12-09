@@ -10,12 +10,19 @@ import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.WorldRenderer;
 import net.minecraft.client.renderer.entity.RenderPlayer;
 import net.minecraft.client.renderer.entity.layers.LayerRenderer;
+import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.client.renderer.vertex.DefaultVertexFormats;
 import net.minecraft.entity.EntityLivingBase;
 import net.minecraft.entity.boss.EntityDragon;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.World;
 import org.lwjgl.opengl.GL11;
+
+import javax.imageio.ImageIO;
+import java.awt.image.BufferedImage;
+import java.io.InputStream;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * Desenha os cosmeticos do UMBRA no jogador: aura, asas, mini dragoes e luvas.
@@ -31,6 +38,49 @@ public class LayerUmbraCosmetics implements LayerRenderer<EntityLivingBase> {
     private static ModelDragon modeloDragao;
     private static EntityDragon dragaoFalso;
     private static World mundoDoDragao;
+
+    /** Asas desenhadas pelo usuario: textura da asa ESQUERDA, com a raiz (onde encosta nas costas) na borda direita. */
+    public static final class AsaDesenhada {
+        final String arquivo;
+        final float altura;   // altura da asa em blocos
+        final float raizY;    // altura da raiz na imagem (0 = topo, 1 = base)
+        final boolean brilhos;
+        ResourceLocation tex;
+        float proporcao = 1f; // largura / altura
+        boolean falhou;
+        AsaDesenhada(String arquivo, float altura, float raizY, boolean brilhos) {
+            this.arquivo = arquivo; this.altura = altura; this.raizY = raizY; this.brilhos = brilhos;
+        }
+    }
+
+    private static final Map<String, AsaDesenhada> DESENHADAS = new HashMap<String, AsaDesenhada>();
+    static {
+        DESENHADAS.put("galaxy", new AsaDesenhada("galaxy", 0.95f, 0.87f, true));
+        DESENHADAS.put("crystal", new AsaDesenhada("crystal", 0.85f, 0.81f, true));
+        DESENHADAS.put("prism", new AsaDesenhada("prism", 0.82f, 0.82f, false));
+        DESENHADAS.put("chains", new AsaDesenhada("chains", 1.4f, 0.52f, false));
+        DESENHADAS.put("seraph", new AsaDesenhada("seraph", 1.05f, 0.55f, false));
+    }
+
+    public static AsaDesenhada asaDesenhada(String estilo) {
+        return DESENHADAS.get(estilo);
+    }
+
+    private static boolean carregar(AsaDesenhada a) {
+        if (a.tex != null) return true;
+        if (a.falhou) return false;
+        try (InputStream in = LayerUmbraCosmetics.class.getResourceAsStream("/assets/umbra/wings/" + a.arquivo + ".png")) {
+            BufferedImage img = ImageIO.read(in);
+            a.proporcao = img.getWidth() / (float) img.getHeight();
+            a.tex = Minecraft.getMinecraft().getTextureManager()
+                    .getDynamicTextureLocation("umbra_wing_" + a.arquivo, new DynamicTexture(img));
+            return true;
+        } catch (Exception ex) {
+            a.falhou = true;
+            System.out.println("[UMBRA] Nao consegui carregar a asa " + a.arquivo + ": " + ex);
+            return false;
+        }
+    }
 
     public LayerUmbraCosmetics(RenderPlayer render) {
         this.render = render;
@@ -235,11 +285,53 @@ public class LayerUmbraCosmetics implements LayerRenderer<EntityLivingBase> {
             GlStateManager.translate(0.06f, 0f, 0f);
             GlStateManager.rotate(-(12f + abrir + bater * 16f), 0f, 1f, 0f); // abre/fecha para tras
             GlStateManager.rotate(bater * 10f, 0f, 0f, 1f);                   // sobe/desce
-            if (estilo.equals("angel")) asaAnjo(cor, escura, t);
+            AsaDesenhada desenhada = DESENHADAS.get(estilo);
+            if (desenhada != null) asaTextura(desenhada, t, lado);
+            else if (estilo.equals("angel")) asaAnjo(cor, escura, t);
             else asaDragao(cor, escura, estilo.equals("demon"));
             GlStateManager.popMatrix();
         }
         GlStateManager.popMatrix();
+    }
+
+    /** asa desenhada: quad com a textura, raiz encostada nas costas e ponta para fora */
+    private static void asaTextura(AsaDesenhada a, float t, int lado) {
+        if (!carregar(a)) return;
+        float h = a.altura, w = h * a.proporcao;
+        float yTopo = -a.raizY * h, yBase = (1f - a.raizY) * h;
+
+        GlStateManager.enableTexture2D();
+        GlStateManager.enableBlend();
+        GlStateManager.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
+        GlStateManager.enableAlpha();
+        GlStateManager.alphaFunc(GL11.GL_GREATER, 0.1f);
+        GlStateManager.disableCull();
+        GlStateManager.disableLighting();
+        GlStateManager.color(1f, 1f, 1f, 1f);
+        Minecraft.getMinecraft().getTextureManager().bindTexture(a.tex);
+
+        Tessellator tes = Tessellator.getInstance();
+        WorldRenderer wr = tes.getWorldRenderer();
+        wr.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX);
+        // u=1 (borda direita da imagem) = raiz, em x=0; u=0 (ponta) = x=w
+        wr.pos(0, yTopo, 0).tex(1, 0).endVertex();
+        wr.pos(w, yTopo, 0).tex(0, 0).endVertex();
+        wr.pos(w, yBase, 0).tex(0, 1).endVertex();
+        wr.pos(0, yBase, 0).tex(1, 1).endVertex();
+        tes.draw();
+
+        // brilhinhos piscando em cima das asas de galaxia/cristal
+        if (a.brilhos) {
+            semTextura(true);
+            GlStateManager.depthMask(false);
+            float[][] pontos = {{0.25f, 0.2f}, {0.55f, 0.35f}, {0.4f, 0.6f}, {0.75f, 0.55f}, {0.15f, 0.45f}, {0.65f, 0.15f}};
+            for (int i = 0; i < pontos.length; i++) {
+                float pisca = (float) Math.max(0, Math.sin(t * 0.12 + i * 1.7 + (lado > 0 ? 0 : 0.9)));
+                if (pisca < 0.05f) continue;
+                double x = w * (1 - pontos[i][0]), y = yTopo + (yBase - yTopo) * pontos[i][1];
+                cristal(x, y, -0.01, 0.035 * pisca, 0xFFFFFF, 0.9f * pisca);
+            }
+        }
     }
 
     private static void asaDragao(int cor, int escura, boolean demonio) {
