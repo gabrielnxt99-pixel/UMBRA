@@ -55,11 +55,11 @@ public class LayerUmbraCosmetics implements LayerRenderer<EntityLivingBase> {
 
     private static final Map<String, AsaDesenhada> DESENHADAS = new HashMap<String, AsaDesenhada>();
     static {
-        DESENHADAS.put("galaxy", new AsaDesenhada("galaxy", 0.95f, 0.87f, true));
-        DESENHADAS.put("crystal", new AsaDesenhada("crystal", 0.85f, 0.81f, true));
-        DESENHADAS.put("prism", new AsaDesenhada("prism", 0.82f, 0.82f, false));
-        DESENHADAS.put("chains", new AsaDesenhada("chains", 1.4f, 0.52f, false));
-        DESENHADAS.put("seraph", new AsaDesenhada("seraph", 1.05f, 0.55f, false));
+        DESENHADAS.put("galaxy", new AsaDesenhada("galaxy", 1.7f, 0.87f, true));
+        DESENHADAS.put("crystal", new AsaDesenhada("crystal", 1.55f, 0.81f, true));
+        DESENHADAS.put("prism", new AsaDesenhada("prism", 1.5f, 0.82f, false));
+        DESENHADAS.put("chains", new AsaDesenhada("chains", 2.3f, 0.52f, false));
+        DESENHADAS.put("seraph", new AsaDesenhada("seraph", 1.85f, 0.55f, false));
     }
 
     public static AsaDesenhada asaDesenhada(String estilo) {
@@ -277,7 +277,7 @@ public class LayerUmbraCosmetics implements LayerRenderer<EntityLivingBase> {
         float abrir = voando ? 0f : 18f;
 
         GlStateManager.pushMatrix();
-        GlStateManager.translate(0f, p.isSneaking() ? 0.33f : 0.12f, p.isSneaking() ? 0.3f : 0.15f);
+        GlStateManager.translate(0f, p.isSneaking() ? 0.33f : 0.12f, p.isSneaking() ? 0.36f : 0.22f);
         if (p.isSneaking()) GlStateManager.rotate(28f, 1f, 0f, 0f);
         float k = UmbraCosmetics.tamanhoDe(valor) / 100f;
         GlStateManager.scale(k, k, k);

@@ -161,7 +161,11 @@ public class UmbraCosmeticsScreen extends GuiScreen {
             drawRect(kx - 3, barY, kx + 3, barY + 9, 0xFFFFFFFF);
             fontRendererObj.drawStringWithShadow(tam + "%", barX + barW + 8, y + 3, 0xFFFFFF);
             barraVisivel = true;
-            y += 18;
+            y += 16;
+            boolean capa = UmbraCosmetics.capaComAsas();
+            chip(ax, y, "Cape with wings: " + (capa ? EnumChatFormatting.GREEN + "Shown" : EnumChatFormatting.RED + "Hidden"),
+                    false, mx, my, new Runnable() { public void run() { UmbraCosmetics.alternarCapaComAsas(); } });
+            y += 20;
         } else {
             barraVisivel = false;
         }
