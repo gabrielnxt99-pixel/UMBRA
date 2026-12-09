@@ -84,6 +84,9 @@ dependencies {
     }
     annotationProcessor("org.spongepowered:mixin:0.8.5-SNAPSHOT")
 
+    // UMBRA Client: so para compilar (os mixins da aba Friends precisam enxergar as classes dele)
+    compileOnly(files("libs/umbra-client-1.9.1.jar"))
+
     // Chat e lista online do UMBRA (WebSocket), embutido no jar do mod
     shadowImpl("org.java-websocket:Java-WebSocket:1.5.7")
 
