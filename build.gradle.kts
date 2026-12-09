@@ -128,6 +128,7 @@ tasks.processResources {
 
 val remapJar by tasks.named<net.fabricmc.loom.task.RemapJarTask>("remapJar") {
     archiveClassifier.set("")
+    destinationDirectory.set(layout.buildDirectory.dir("intermediates"))
     from(tasks.shadowJar)
     input.set(tasks.shadowJar.get().archiveFile)
 }
@@ -153,5 +154,29 @@ tasks.shadowJar {
     relocate("org.slf4j")
 }
 
+// Junta o UMBRA Client (libs/) com a parte online num unico jar: build/libs/UMBRA-Client.jar
+val umbraClientJar = file("libs/umbra-client-1.9.1.jar")
+
+val umbraFinal by tasks.registering(Jar::class) {
+    dependsOn(remapJar)
+    archiveFileName.set("UMBRA-Client.jar")
+    destinationDirectory.set(layout.buildDirectory.dir("libs"))
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    from(remapJar.archiveFile.map { zipTree(it) }) {
+        exclude("META-INF/MANIFEST.MF")
+    }
+    from(zipTree(umbraClientJar)) {
+        exclude("META-INF/MANIFEST.MF", "mcmod.info")
+    }
+    manifest.attributes(
+        "FMLCorePluginContainsFMLMod" to "true",
+        "ForceLoadAsMod" to "true",
+        "TweakClass" to "org.spongepowered.asm.launch.MixinTweaker",
+        "MixinConfigs" to "mixins.$modid.json",
+        "FMLAT" to "${modid}_at.cfg",
+    )
+}
+
 tasks.assemble.get().dependsOn(tasks.remapJar)
+tasks.assemble.get().dependsOn(umbraFinal)
 

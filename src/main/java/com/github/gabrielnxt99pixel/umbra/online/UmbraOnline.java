@@ -13,8 +13,10 @@ import org.java_websocket.handshake.ServerHandshake;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.util.List;
+import java.util.Map;
 import java.util.Timer;
 import java.util.TimerTask;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
@@ -29,6 +31,11 @@ public final class UmbraOnline {
     /** Jogadores do UMBRA online agora (seguro para ler de qualquer thread, ex.: no HUD). */
     public static final List<String> ONLINE = new CopyOnWriteArrayList<String>();
 
+    /** Capa escolhida por cada jogador online (nome em minusculas -> id da capa). */
+    public static final Map<String, String> CAPAS = new ConcurrentHashMap<String, String>();
+
+    private static volatile String capaEnviada = null;
+
     private static WebSocketClient conexao;
     private static String meuNome;
     private static boolean encerrado = false;
@@ -41,7 +48,11 @@ public final class UmbraOnline {
         meuNome = nome;
         encerrado = false;
         try {
-            URI uri = new URI(ENDERECO + "?name=" + URLEncoder.encode(nome, "UTF-8"));
+            String capa = UmbraCapes.selecionada();
+            if (capa == null) capa = "";
+            capaEnviada = capa;
+            URI uri = new URI(ENDERECO + "?name=" + URLEncoder.encode(nome, "UTF-8")
+                    + "&cape=" + URLEncoder.encode(capa, "UTF-8"));
             conexao = new WebSocketClient(uri) {
                 @Override public void onOpen(ServerHandshake h) {
                     mostrar(EnumChatFormatting.DARK_PURPLE + "[UMBRA] " + EnumChatFormatting.GRAY + "Conectado ao chat do UMBRA.");
@@ -49,6 +60,7 @@ public final class UmbraOnline {
                 @Override public void onMessage(String msg) { tratar(msg); }
                 @Override public void onClose(int code, String reason, boolean remote) {
                     ONLINE.clear();
+                    CAPAS.clear();
                     reconectarDepois();
                 }
                 @Override public void onError(Exception ex) { /* onClose e chamado em seguida */ }
@@ -58,6 +70,23 @@ public final class UmbraOnline {
         } catch (Exception e) {
             reconectarDepois();
         }
+    }
+
+    /** id da capa que esse jogador escolheu no UMBRA, ou null */
+    public static String capaDe(String nome) {
+        return nome == null ? null : CAPAS.get(nome.toLowerCase());
+    }
+
+    /** Avisa o servidor quando voce troca de capa no menu do UMBRA (chamado a cada segundo). */
+    public static void atualizarMinhaCapa() {
+        String capa = UmbraCapes.selecionada();
+        if (capa == null || conexao == null || !conexao.isOpen()) return;
+        if (capa.equals(capaEnviada)) return;
+        JsonObject o = new JsonObject();
+        o.addProperty("type", "cape");
+        o.addProperty("cape", capa);
+        conexao.send(o.toString());
+        capaEnviada = capa;
     }
 
     /** true se esse jogador esta com o UMBRA aberto agora */
@@ -100,6 +129,14 @@ public final class UmbraOnline {
             JsonArray arr = o.getAsJsonArray("online");
             ONLINE.clear();
             for (JsonElement el : arr) ONLINE.add(el.getAsString());
+        }
+
+        if (o.has("capes") && o.get("capes").isJsonObject()) {
+            JsonObject capes = o.getAsJsonObject("capes");
+            CAPAS.clear();
+            for (Map.Entry<String, JsonElement> e : capes.entrySet()) {
+                CAPAS.put(e.getKey().toLowerCase(), e.getValue().getAsString());
+            }
         }
 
         if ("chat".equals(tipo)) {

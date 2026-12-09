@@ -1,18 +1,18 @@
 [
   {
-    "modid": "${modid}",
-    "name": "UMBRA",
-    "description": "UMBRA Client - Beyond the Light",
+    "modid": "umbra",
+    "name": "Umbra Client",
+    "description": "UMBRA - Beyond the Light. PvP client for 1.8.9.",
+    "version": "1.9.1",
+    "mcversion": "${mcversion}",
+    "authorList": []
+  },
+  {
+    "modid": "umbraonline",
+    "name": "UMBRA Online",
+    "description": "Chat entre usuarios, lista online e capas compartilhadas do UMBRA.",
     "version": "${version}",
     "mcversion": "${mcversion}",
-    "url": "https://github.com/romangraef/Forge1.8.9Template/",
-    "updateUrl": "",
-    "authorList": [
-      "gabrielnxt99"
-    ],
-    "credits": "",
-    "logoFile": "",
-    "screenshots": [],
-    "dependencies": []
+    "authorList": []
   }
 ]
