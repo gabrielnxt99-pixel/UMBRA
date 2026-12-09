@@ -41,6 +41,8 @@ public final class UmbraUpdater {
     public static volatile long statusAte = 0;
     /** true quando a verificacao foi pedida pelo /umbraupdate (resultado vai pro chat) */
     public static volatile boolean pedidoPeloChat = false;
+    /** so mostra "Build X disponivel" depois que o jogador clica em Verificar atualizacao */
+    public static volatile boolean mostrarAviso = false;
 
     private static volatile boolean verificando = false;
     private static volatile boolean fecharQuandoPronto = false;
@@ -109,11 +111,13 @@ public final class UmbraUpdater {
                         if (manual) mostrarStatus("Voce ja esta na versao mais nova (build " + minha + ").");
                         return;
                     }
+                    if (manual) mostrarAviso = true;
                     if (remota == novaBuild && pronto) {
                         if (fecharQuandoPronto) { fecharJogo(); return; }
                         if (manual) mostrarStatus("Build " + remota + " ja baixada. Clique em Atualizar agora.");
                         return;
                     }
+                    if (manual) mostrarAviso = true;
                     novaBuild = remota;
                     pronto = false;
                     if (manual) mostrarStatus("Build " + remota + " encontrada! Baixando...");

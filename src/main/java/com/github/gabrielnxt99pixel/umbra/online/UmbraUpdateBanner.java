@@ -56,7 +56,7 @@ public class UmbraUpdateBanner {
         FontRenderer f = Minecraft.getMinecraft().fontRendererObj;
         int x = x0(), y = y0(e.gui);
 
-        if (UmbraUpdater.novaBuild > 0) {
+        if (UmbraUpdater.novaBuild > 0 && UmbraUpdater.mostrarAviso) {
             Gui.drawRect(x, y, x + W, y + 34, 0xE0120A1F);
             Gui.drawRect(x, y, x + 2, y + 34, 0xFF8A5CD6);
             f.drawStringWithShadow(EnumChatFormatting.LIGHT_PURPLE + "Build " + UmbraUpdater.novaBuild + " disponivel"
@@ -85,7 +85,7 @@ public class UmbraUpdateBanner {
         int my = e.gui.height - Mouse.getEventY() * e.gui.height / mc.displayHeight - 1;
         int x = x0(), y = y0(e.gui);
 
-        if (UmbraUpdater.novaBuild > 0) {
+        if (UmbraUpdater.novaBuild > 0 && UmbraUpdater.mostrarAviso) {
             if (dentro(mx, my, x + 6, y + 17, 104, H_BTN)) {
                 UmbraUpdater.atualizarAgora();
                 e.setCanceled(true);
