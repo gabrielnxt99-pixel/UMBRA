@@ -24,6 +24,8 @@ public final class UmbraUpdater {
     private static final String REPO = "gabrielnxt99-pixel/UMBRA";
     private static final String API = "https://api.github.com/repos/" + REPO + "/releases/latest";
     private static final String DOWNLOAD = "https://github.com/" + REPO + "/releases/latest/download/UMBRA-Client.jar";
+    // Caminho principal: pela Cloudflare (o Java antigo do Minecraft as vezes nao conecta direto no GitHub)
+    private static final String SERVIDOR = "https://umbra-online.gabrielnxt99.workers.dev";
 
     public static final long INTERVALO = 5 * 60 * 1000L; // 5 minutos
     private static final long MINIMO_ENTRE_CHECAGENS = 30 * 1000L;
@@ -59,6 +61,7 @@ public final class UmbraUpdater {
 
     /** Chamado ao abrir o jogo. jar = UMBRA-Client.jar da pasta mods; pasta = .minecraft */
     public static void iniciar(File jar, File pasta) {
+        log("build atual " + minhaBuild() + ", jar " + jar);
         if (jar == null || !jar.isFile() || !jar.getName().toLowerCase().endsWith(".jar")) return;
         if (minhaBuild() <= 0) return;
         jarAtual = jar;
@@ -115,8 +118,13 @@ public final class UmbraUpdater {
                     pasta.mkdirs();
                     File parcial = new File(pasta, "UMBRA-Client.jar.part");
                     File novo = new File(pasta, "UMBRA-Client.jar");
-                    baixar(DOWNLOAD, parcial);
-                    if (parcial.length() < 100000) { parcial.delete(); return; }
+                    try {
+                        baixar(SERVIDOR + "/download?build=" + remota, parcial);
+                    } catch (Exception e) {
+                        log("servidor do UMBRA falhou ao baixar: " + e);
+                        baixar(DOWNLOAD, parcial);
+                    }
+                    if (parcial.length() < 100000) { log("download pequeno demais: " + parcial.length()); parcial.delete(); return; }
                     novo.delete();
                     if (!parcial.renameTo(novo)) return;
 
@@ -124,6 +132,7 @@ public final class UmbraUpdater {
                     pronto = true;
                     if (fecharQuandoPronto) fecharJogo();
                 } catch (Exception e) {
+                    log("falhou: " + e);
                     if (manual) mostrarStatus("Nao consegui verificar agora (sem internet?). Tente de novo.");
                 } finally {
                     verificando = false;
@@ -132,6 +141,10 @@ public final class UmbraUpdater {
         }, "UMBRA-Updater");
         t.setDaemon(true);
         t.start();
+    }
+
+    private static void log(String s) {
+        System.out.println("[UMBRA-Update] " + s);
     }
 
     private static void mostrarStatus(String s) {
@@ -157,6 +170,23 @@ public final class UmbraUpdater {
     }
 
     private static int buildRemota() throws Exception {
+        try {
+            HttpURLConnection c = (HttpURLConnection) new URL(SERVIDOR + "/update").openConnection();
+            c.setRequestProperty("User-Agent", "UMBRA-Client");
+            c.setConnectTimeout(8000);
+            c.setReadTimeout(8000);
+            try (InputStreamReader r = new InputStreamReader(c.getInputStream(), "UTF-8")) {
+                JsonObject o = new JsonParser().parse(r).getAsJsonObject();
+                if (o.has("url")) link = o.get("url").getAsString();
+                return o.get("build").getAsInt();
+            }
+        } catch (Exception e) {
+            log("servidor do UMBRA falhou ao verificar: " + e);
+        }
+        return buildRemotaGithub();
+    }
+
+    private static int buildRemotaGithub() throws Exception {
         HttpURLConnection c = (HttpURLConnection) new URL(API).openConnection();
         c.setRequestProperty("User-Agent", "UMBRA-Client");
         c.setRequestProperty("Accept", "application/vnd.github+json");
