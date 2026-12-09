@@ -60,7 +60,14 @@ public class UmbraCosmeticsHooks {
     }
 
     public static void abrir(GuiScreen anterior) {
-        Minecraft.getMinecraft().displayGuiScreen(new UmbraCosmeticsScreen(anterior));
+        try {
+            Field f = Class.forName("com.umbra.gui.ClickGuiScreen").getDeclaredField("tab");
+            f.setAccessible(true);
+            f.setInt(null, 2);
+            Minecraft.getMinecraft().displayGuiScreen(new com.umbra.gui.ClickGuiScreen());
+        } catch (Throwable t) {
+            Minecraft.getMinecraft().displayGuiScreen(new UmbraCosmeticsScreen(anterior));
+        }
     }
 
     @SubscribeEvent
@@ -73,46 +80,6 @@ public class UmbraCosmeticsHooks {
         if (e.phase == TickEvent.Phase.END && abrirNoProximoTick) {
             abrirNoProximoTick = false;
             abrir(null);
-        }
-    }
-
-    // ---------- botao dentro da aba "Cosmetics" do UMBRA ----------
-    private static boolean naAbaCosmeticos(GuiScreen g) {
-        if (g == null || !g.getClass().getName().equals("com.umbra.gui.ClickGuiScreen")) return false;
-        try {
-            Field f = g.getClass().getDeclaredField("tab");
-            f.setAccessible(true);
-            return f.getInt(null) == 2;
-        } catch (Throwable t) {
-            return false;
-        }
-    }
-
-    private static int bx(GuiScreen g) { return g.width - BW - 6; }
-    private static int by(GuiScreen g) { return g.height - BH - 6; }
-
-    @SubscribeEvent
-    public void onDesenhar(GuiScreenEvent.DrawScreenEvent.Post e) {
-        if (!naAbaCosmeticos(e.gui)) return;
-        int x = bx(e.gui), y = by(e.gui);
-        boolean em = e.mouseX >= x && e.mouseX < x + BW && e.mouseY >= y && e.mouseY < y + BH;
-        Gui.drawRect(x - 1, y - 1, x + BW + 1, y + BH + 1, 0xFF8A5CD6);
-        Gui.drawRect(x, y, x + BW, y + BH, em ? 0xFF6B2FB3 : 0xFF1C0F33);
-        FontRenderer f = Minecraft.getMinecraft().fontRendererObj;
-        String s = "Wings, Auras & more  »";
-        f.drawStringWithShadow(s, x + (BW - f.getStringWidth(s)) / 2, y + 5, 0xFFFFFF);
-    }
-
-    @SubscribeEvent
-    public void onClique(GuiScreenEvent.MouseInputEvent.Pre e) {
-        if (!Mouse.getEventButtonState() || Mouse.getEventButton() != 0 || !naAbaCosmeticos(e.gui)) return;
-        Minecraft mc = Minecraft.getMinecraft();
-        int mx = Mouse.getEventX() * e.gui.width / mc.displayWidth;
-        int my = e.gui.height - Mouse.getEventY() * e.gui.height / mc.displayHeight - 1;
-        int x = bx(e.gui), y = by(e.gui);
-        if (mx >= x && mx < x + BW && my >= y && my < y + BH) {
-            abrir(e.gui);
-            e.setCanceled(true);
         }
     }
 

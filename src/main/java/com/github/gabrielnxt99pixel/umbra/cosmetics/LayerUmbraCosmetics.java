@@ -66,7 +66,7 @@ public class LayerUmbraCosmetics implements LayerRenderer<EntityLivingBase> {
         return DESENHADAS.get(estilo);
     }
 
-    private static boolean carregar(AsaDesenhada a) {
+    static boolean carregar(AsaDesenhada a) {
         if (a.tex != null) return true;
         if (a.falhou) return false;
         try (InputStream in = LayerUmbraCosmetics.class.getResourceAsStream("/assets/umbra/wings/" + a.arquivo + ".png")) {
