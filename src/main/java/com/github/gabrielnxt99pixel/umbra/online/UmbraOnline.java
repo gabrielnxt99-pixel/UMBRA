@@ -60,6 +60,14 @@ public final class UmbraOnline {
         }
     }
 
+    /** true se esse jogador esta com o UMBRA aberto agora */
+    public static boolean temUmbra(String nome) {
+        for (String n : ONLINE) {
+            if (n.equalsIgnoreCase(nome)) return true;
+        }
+        return false;
+    }
+
     public static void enviarChat(String texto) {
         if (conexao == null || !conexao.isOpen()) {
             mostrar(EnumChatFormatting.RED + "[UMBRA] Sem conexao com o chat.");
