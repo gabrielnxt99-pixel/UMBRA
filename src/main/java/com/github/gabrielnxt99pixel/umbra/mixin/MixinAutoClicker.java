@@ -15,11 +15,12 @@ import com.github.gabrielnxt99pixel.umbra.online.UmbraOnline;
 import java.util.UUID;
 
 /**
- * AutoClicker (para farm):
- * 1) Clica em mobs e em NPCs (villagers/mobs de plugin que aparecem como "player", tipo Citizens).
- *    Jogadores de verdade: so se forem seus amigos E estiverem com o UMBRA aberto (x1 justo entre amigos).
- * 2) Conserto das "travadas": no 1.8.9, clicar no ar trava o ataque por meio segundo.
- *    Agora ele so clica quando esta mirando em algo.
+ * AutoClicker (segurando o botao, no CPS escolhido):
+ * 1) Mirando no ar: so balanca o braco (todo mundo ve voce batendo). Um clique de verdade no ar, no 1.8.9,
+ *    trava o ataque por meio segundo (leftClickCounter = 10) e o proximo hit em quem entra na mira se perde.
+ *    Balancando o braco nao trava: quando alguem entra na mira, o clique ja vale.
+ * 2) Mirando em mob, NPC ou jogador: clica normal. So nao bate em amigo seu que esta com o UMBRA aberto
+ *    (o "Don't hit friends" do proprio AutoClicker continua valendo para todos os amigos).
  */
 @Mixin(targets = "com.umbra.module.impl.AutoClickerModule", remap = false)
 public abstract class MixinAutoClicker {
@@ -29,13 +30,16 @@ public abstract class MixinAutoClicker {
         Minecraft mc = Minecraft.getMinecraft();
         MovingObjectPosition alvo = mc.objectMouseOver;
         if (alvo == null || alvo.typeOfHit == MovingObjectPosition.MovingObjectType.MISS) {
+            if (mc.thePlayer != null) {
+                mc.thePlayer.swingItem();
+                try { com.umbra.util.CpsTracker.click(0); } catch (Throwable ignored) { }
+            }
             cir.setReturnValue(false);
             return;
         }
         if (alvo.typeOfHit == MovingObjectPosition.MovingObjectType.ENTITY && umbra$jogadorDeVerdade(mc, alvo.entityHit)) {
-            // Jogador de verdade: so se for seu amigo E estiver com o UMBRA aberto (x1 entre amigos, os dois com o client)
             String nome = alvo.entityHit.getName();
-            cir.setReturnValue(UmbraOnline.temUmbra(nome) && umbra$amigo(nome));
+            if (UmbraOnline.temUmbra(nome) && umbra$amigo(nome)) cir.setReturnValue(false);
         }
     }
 

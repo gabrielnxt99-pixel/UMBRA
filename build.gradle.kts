@@ -85,7 +85,7 @@ dependencies {
     annotationProcessor("org.spongepowered:mixin:0.8.5-SNAPSHOT")
 
     // UMBRA Client: so para compilar (os mixins da aba Friends precisam enxergar as classes dele)
-    compileOnly(files("libs/umbra-client-1.9.1.jar"))
+    compileOnly(files("libs/umbra-client-1.10.0.jar"))
 
     // Chat e lista online do UMBRA (WebSocket), embutido no jar do mod
     shadowImpl("org.java-websocket:Java-WebSocket:1.5.7")
@@ -161,7 +161,7 @@ tasks.shadowJar {
 }
 
 // Junta o UMBRA Client (libs/) com a parte online num unico jar: build/libs/UMBRA-Client.jar
-val umbraClientJar = file("libs/umbra-client-1.9.1.jar")
+val umbraClientJar = file("libs/umbra-client-1.10.0.jar")
 
 val umbraFinal by tasks.registering(Jar::class) {
     dependsOn(remapJar)

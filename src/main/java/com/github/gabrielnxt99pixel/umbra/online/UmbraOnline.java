@@ -37,6 +37,7 @@ public final class UmbraOnline {
     public static final Map<String, String> CAPAS = new ConcurrentHashMap<String, String>();
 
     private static volatile String capaEnviada = null;
+    private static volatile int skinEnviada = -2;
 
     private static WebSocketClient conexao;
     private static String meuNome;
@@ -58,6 +59,8 @@ public final class UmbraOnline {
             conexao = new WebSocketClient(uri) {
                 @Override public void onOpen(ServerHandshake h) {
                     enviarCosmeticos();
+                    skinEnviada = -2; // manda a skin de novo nesta conexao
+                    atualizarMinhaSkin();
                     mostrar(EnumChatFormatting.DARK_PURPLE + "[UMBRA] " + EnumChatFormatting.GRAY + "Conectado ao chat do UMBRA.");
                 }
                 @Override public void onMessage(String msg) { tratar(msg); }
@@ -65,6 +68,7 @@ public final class UmbraOnline {
                     ONLINE.clear();
                     ONLINE_LOWER.clear();
                     CAPAS.clear();
+                    UmbraSkins.limpar();
                     reconectarDepois();
                 }
                 @Override public void onError(Exception ex) { /* onClose e chamado em seguida */ }
@@ -101,6 +105,14 @@ public final class UmbraOnline {
         o.addProperty("cape", capa);
         conexao.send(o.toString());
         capaEnviada = capa;
+    }
+
+    /** Avisa o servidor quando voce troca de skin (ou de bracos) no menu do UMBRA (chamado a cada segundo). */
+    public static void atualizarMinhaSkin() {
+        int v = UmbraSkins.versao();
+        if (v == -1 || v == skinEnviada || conexao == null || !conexao.isOpen()) return;
+        conexao.send(UmbraSkins.mensagem().toString());
+        skinEnviada = v;
     }
 
     /** Quem saiu ha pouco (nome em minusculas -> hora). Se voltar em ate 45 s, nao aparece nada no chat. */
@@ -167,6 +179,10 @@ public final class UmbraOnline {
 
         if (o.has("cosm") && o.get("cosm").isJsonObject()) {
             com.github.gabrielnxt99pixel.umbra.cosmetics.UmbraCosmetics.receber(o.getAsJsonObject("cosm"));
+        }
+
+        if (o.has("skins") && o.get("skins").isJsonObject()) {
+            UmbraSkins.receber(o.getAsJsonObject("skins"));
         }
 
         if (o.has("capes") && o.get("capes").isJsonObject()) {
