@@ -12,6 +12,8 @@ import net.minecraftforge.fml.common.Loader;
 import net.minecraftforge.fml.common.ModContainer;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.event.FMLInitializationEvent;
+import net.minecraftforge.fml.common.event.FMLPostInitializationEvent;
+import com.github.gabrielnxt99pixel.umbra.cosmetics.UmbraCosmeticsHooks;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
 
@@ -28,10 +30,16 @@ public class UmbraMod {
         ClientCommandHandler.instance.registerCommand(new UmbraUpdateCommand());
         MinecraftForge.EVENT_BUS.register(this);
         MinecraftForge.EVENT_BUS.register(new UmbraUpdateBanner());
+        UmbraCosmeticsHooks.iniciar();
         UmbraOnline.conectar(mc.getSession().getUsername());
 
         ModContainer eu = Loader.instance().activeModContainer();
         UmbraUpdater.iniciar(eu != null ? eu.getSource() : null, mc.mcDataDir);
+    }
+
+    @Mod.EventHandler
+    public void postInit(FMLPostInitializationEvent event) {
+        UmbraCosmeticsHooks.registrarCamada();
     }
 
     @SubscribeEvent

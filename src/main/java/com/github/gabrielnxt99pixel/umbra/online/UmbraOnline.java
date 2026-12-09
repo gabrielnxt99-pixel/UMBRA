@@ -57,6 +57,7 @@ public final class UmbraOnline {
                     + "&cape=" + URLEncoder.encode(capa, "UTF-8"));
             conexao = new WebSocketClient(uri) {
                 @Override public void onOpen(ServerHandshake h) {
+                    enviarCosmeticos();
                     mostrar(EnumChatFormatting.DARK_PURPLE + "[UMBRA] " + EnumChatFormatting.GRAY + "Conectado ao chat do UMBRA.");
                 }
                 @Override public void onMessage(String msg) { tratar(msg); }
@@ -102,6 +103,15 @@ public final class UmbraOnline {
         capaEnviada = capa;
     }
 
+    /** Manda para o servidor os cosmeticos escolhidos (aura, asas, pet, luvas). */
+    public static void enviarCosmeticos() {
+        if (conexao == null || !conexao.isOpen()) return;
+        JsonObject o = new JsonObject();
+        o.addProperty("type", "cosm");
+        o.add("cosm", com.github.gabrielnxt99pixel.umbra.cosmetics.UmbraCosmetics.meusJson());
+        conexao.send(o.toString());
+    }
+
     /** true se esse jogador esta com o UMBRA aberto agora */
     public static boolean temUmbra(String nome) {
         return nome != null && ONLINE_LOWER.contains(nome.toLowerCase());
@@ -143,6 +153,10 @@ public final class UmbraOnline {
                 ONLINE.add(el.getAsString());
                 ONLINE_LOWER.add(el.getAsString().toLowerCase());
             }
+        }
+
+        if (o.has("cosm") && o.get("cosm").isJsonObject()) {
+            com.github.gabrielnxt99pixel.umbra.cosmetics.UmbraCosmetics.receber(o.getAsJsonObject("cosm"));
         }
 
         if (o.has("capes") && o.get("capes").isJsonObject()) {
