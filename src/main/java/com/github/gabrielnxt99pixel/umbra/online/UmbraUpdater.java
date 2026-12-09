@@ -103,10 +103,12 @@ public final class UmbraUpdater {
                     int minha = minhaBuild();
                     int remota = buildRemota();
                     if (remota <= minha) {
+                        fecharQuandoPronto = false;
                         if (manual) mostrarStatus("Voce ja esta na versao mais nova (build " + minha + ").");
                         return;
                     }
                     if (remota == novaBuild && pronto) {
+                        if (fecharQuandoPronto) { fecharJogo(); return; }
                         if (manual) mostrarStatus("Build " + remota + " ja baixada. Clique em Atualizar agora.");
                         return;
                     }
@@ -133,6 +135,8 @@ public final class UmbraUpdater {
                     if (fecharQuandoPronto) fecharJogo();
                 } catch (Exception e) {
                     log("falhou: " + e);
+                    // sem internet na hora de atualizar: instala o que ja foi baixado
+                    if (fecharQuandoPronto && pronto) fecharJogo();
                     if (manual) mostrarStatus("Nao consegui verificar agora (sem internet?). Tente de novo.");
                 } finally {
                     verificando = false;
@@ -155,11 +159,10 @@ public final class UmbraUpdater {
     /** Botao "Atualizar agora": fecha o Minecraft; o jar novo e instalado logo em seguida. */
     public static void atualizarAgora() {
         if (novaBuild <= 0) return;
-        if (pronto) {
-            fecharJogo();
-        } else {
-            fecharQuandoPronto = true; // ainda baixando: fecha sozinho quando terminar
-        }
+        // antes de fechar, confere de novo: se saiu uma build ainda mais nova, baixa ela (pula direto pra ultima)
+        fecharQuandoPronto = true;
+        mostrarStatus("Conferindo a versao mais nova...");
+        if (!verificando) verificar(false);
     }
 
     private static void fecharJogo() {
