@@ -3,15 +3,18 @@ on:
   - push
   - pull_request
 
+permissions:
+  contents: write
+
 jobs:
   gradle:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout source
-        uses: actions/checkout@v4.1.1
+        uses: actions/checkout@v4
 
       - name: Setup Java
-        uses: actions/setup-java@v4.0.0
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
@@ -20,10 +23,21 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
 
       - name: Execute Gradle build
-        run: ./gradlew build
+        run: ./gradlew build -PbuildNumber=${{ github.run_number }}
 
       - name: Upload built mod JAR
-        uses: actions/upload-artifact@v4.3.0
+        uses: actions/upload-artifact@v4
         with:
           name: mod-jar
           path: build/libs/*.jar
+
+      # Publica a versao: link fixo de download + atualizacao automatica do client
+      - name: Publicar versao
+        if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          MSG: ${{ github.event.head_commit.message }}
+        run: |
+          printf '%s\n' "$MSG" > notas.txt
+          gh release create "build-${{ github.run_number }}" build/libs/UMBRA-Client.jar \
+            --title "UMBRA build ${{ github.run_number }}" --notes-file notas.txt --latest

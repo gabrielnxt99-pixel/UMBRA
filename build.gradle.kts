@@ -115,13 +115,16 @@ tasks.withType(org.gradle.jvm.tasks.Jar::class) {
     }
 }
 
+val buildNumber: String = (findProperty("buildNumber") as String?) ?: "0"
+
 tasks.processResources {
+    inputs.property("build", buildNumber)
     inputs.property("version", project.version)
     inputs.property("mcversion", mcVersion)
     inputs.property("modid", modid)
     inputs.property("basePackage", baseGroup)
 
-    filesMatching(listOf("mcmod.info", "mixins.$modid.json")) {
+    filesMatching(listOf("mcmod.info", "mixins.$modid.json", "umbra-build.properties")) {
         expand(inputs.properties)
     }
 
