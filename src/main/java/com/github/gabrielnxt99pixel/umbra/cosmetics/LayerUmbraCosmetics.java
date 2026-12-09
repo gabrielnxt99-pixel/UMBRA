@@ -310,10 +310,12 @@ public class LayerUmbraCosmetics implements LayerRenderer<EntityLivingBase> {
 
         GlStateManager.pushMatrix();
         // com capa: as asas ficam logo atras da capa (por cima dela, vendo de costas), acompanhando o balanco
-        float zAsa = p.isSneaking() ? 0.36f : 0.22f;
+        // raiz da asa encostada nas costas (como se saisse do corpo).
+        // com capa: a raiz sai de cima da capa, na altura dos ombros, acompanhando o balanco dela
+        float zAsa = p.isSneaking() ? 0.28f : 0.135f;
         if (temCapa(p)) {
             float ang = (float) Math.toRadians(anguloCapa(p, pt));
-            zAsa = Math.max(zAsa, 0.125f + 0.7f * (float) Math.sin(ang) + 0.07f);
+            zAsa = Math.max(zAsa, 0.125f + 0.3f * (float) Math.sin(ang) + 0.02f);
         }
         GlStateManager.translate(0f, p.isSneaking() ? 0.33f : 0.12f, zAsa);
         if (p.isSneaking()) GlStateManager.rotate(28f, 1f, 0f, 0f);
@@ -322,7 +324,7 @@ public class LayerUmbraCosmetics implements LayerRenderer<EntityLivingBase> {
         for (int lado = -1; lado <= 1; lado += 2) {
             GlStateManager.pushMatrix();
             GlStateManager.scale(lado, 1f, 1f);
-            GlStateManager.translate(0.06f, 0f, 0f);
+            GlStateManager.translate(0.02f, 0f, 0f);
             GlStateManager.rotate(-(12f + abrir + bater * 16f), 0f, 1f, 0f); // abre/fecha para tras
             GlStateManager.rotate(bater * 10f, 0f, 0f, 1f);                   // sobe/desce
             AsaDesenhada desenhada = DESENHADAS.get(estilo);
