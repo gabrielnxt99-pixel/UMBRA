@@ -33,6 +33,25 @@ public final class UmbraUpdater {
     public static volatile String link = "https://github.com/" + REPO + "/releases/latest";
     /** true quando o jar novo ja foi baixado e sera instalado ao fechar o jogo. */
     public static volatile boolean pronto = false;
+    /** o jogador pediu para atualizar: fecha o jogo assim que terminar de baixar */
+    private static volatile boolean fecharQuandoPronto = false;
+
+    /** Botao "Atualizar agora": fecha o Minecraft; o jar novo e instalado logo em seguida. */
+    public static void atualizarAgora() {
+        if (novaBuild <= 0) return;
+        if (pronto) {
+            fecharJogo();
+        } else {
+            fecharQuandoPronto = true; // ainda baixando: fecha sozinho quando terminar
+        }
+    }
+
+    private static void fecharJogo() {
+        final net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getMinecraft();
+        mc.addScheduledTask(new Runnable() {
+            @Override public void run() { mc.shutdown(); }
+        });
+    }
 
     private UmbraUpdater() {}
 
@@ -71,6 +90,7 @@ public final class UmbraUpdater {
 
                     trocarAoFechar(pronto, jarAtual);
                     UmbraUpdater.pronto = true;
+                    if (fecharQuandoPronto) fecharJogo();
                     aviso = EnumChatFormatting.DARK_PURPLE + "[UMBRA] " + EnumChatFormatting.GREEN
                             + "Nova versao baixada (build " + remota + ")! "
                             + EnumChatFormatting.GRAY + "Feche e abra o jogo para atualizar.";
