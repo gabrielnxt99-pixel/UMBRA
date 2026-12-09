@@ -103,6 +103,16 @@ public final class UmbraOnline {
         capaEnviada = capa;
     }
 
+    /** Quem saiu ha pouco (nome em minusculas -> hora). Se voltar em ate 45 s, nao aparece nada no chat. */
+    private static final Map<String, Long> SAIDAS = new ConcurrentHashMap<String, Long>();
+    private static final long ESPERA_SAIDA = 45000L;
+
+    private static void avisoEntrouSaiu(String quem, boolean entrou) {
+        String estrela = ehAmigo(quem) ? EnumChatFormatting.GOLD + "\u2605 " : "";
+        mostrar(EnumChatFormatting.DARK_PURPLE + "[UMBRA] " + estrela + EnumChatFormatting.WHITE + quem
+                + (entrou ? EnumChatFormatting.GREEN + " entrou no UMBRA" : EnumChatFormatting.RED + " saiu do UMBRA"));
+    }
+
     /** Manda para o servidor os cosmeticos escolhidos (aura, asas, pet, luvas). */
     public static void enviarCosmeticos() {
         if (conexao == null || !conexao.isOpen()) return;
@@ -168,14 +178,25 @@ public final class UmbraOnline {
         }
 
         if (("join".equals(tipo) || "leave".equals(tipo)) && o.has("name") && !o.get("name").isJsonNull()) {
-            String quem = o.get("name").getAsString();
+            final String quem = o.get("name").getAsString();
             if (!quem.equalsIgnoreCase(meuNome)) {
-                boolean entrou = "join".equals(tipo);
-                String estrela = ehAmigo(quem) ? EnumChatFormatting.GOLD + "\u2605 " : "";
-                mostrar(EnumChatFormatting.DARK_PURPLE + "[UMBRA] " + estrela
-                        + EnumChatFormatting.WHITE + quem
-                        + (entrou ? EnumChatFormatting.GREEN + " entrou no UMBRA"
-                                  : EnumChatFormatting.RED + " saiu do UMBRA"));
+                final String chave = quem.toLowerCase();
+                if ("leave".equals(tipo)) {
+                    // espera um pouco: se a pessoa voltar logo (trocou de servidor, conexao piscou), nao avisa nada
+                    final long quando = System.currentTimeMillis();
+                    SAIDAS.put(chave, quando);
+                    timer.schedule(new TimerTask() {
+                        @Override public void run() {
+                            Long t = SAIDAS.get(chave);
+                            if (t == null || t != quando || temUmbra(quem)) return;
+                            SAIDAS.remove(chave);
+                            avisoEntrouSaiu(quem, false);
+                        }
+                    }, ESPERA_SAIDA);
+                } else {
+                    // voltou antes do aviso de saida: e so uma reconexao, nao avisa
+                    if (SAIDAS.remove(chave) == null) avisoEntrouSaiu(quem, true);
+                }
             }
         }
 
