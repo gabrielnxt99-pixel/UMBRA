@@ -136,7 +136,11 @@ public final class UmbraUpdater {
                     novo.delete();
                     if (!parcial.renameTo(novo)) return;
 
-                    registrarTroca(novo, jarAtual);
+                    if (!windows() && trocarAgora(novo, jarAtual)) {
+                        log("instalado direto (sem Windows): " + jarAtual);
+                    } else {
+                        registrarTroca(novo, jarAtual);
+                    }
                     pronto = true;
                     if (fecharQuandoPronto) fecharJogo();
                 } catch (Exception e) {
@@ -151,6 +155,31 @@ public final class UmbraUpdater {
         }, "UMBRA-Updater");
         t.setDaemon(true);
         t.start();
+    }
+
+    private static boolean windows() {
+        return System.getProperty("os.name", "").toLowerCase().contains("win");
+    }
+
+    /**
+     * Fora do Windows (Android/PojavLauncher, Linux, Mac) da pra trocar o arquivo com o jogo aberto:
+     * o jogo continua usando o arquivo antigo ate fechar, e na proxima vez ja abre a versao nova.
+     * No celular nao existe "depois de fechar" (o app encerra tudo), entao a troca tem que ser agora.
+     */
+    private static boolean trocarAgora(File novo, File atual) {
+        try {
+            java.nio.file.Files.move(novo.toPath(), atual.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+            return true;
+        } catch (Exception e) {
+            try {
+                java.nio.file.Files.copy(novo.toPath(), atual.toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                novo.delete();
+                return true;
+            } catch (Exception e2) {
+                log("nao deu pra trocar agora: " + e2);
+                return false;
+            }
+        }
     }
 
     private static void log(String s) {

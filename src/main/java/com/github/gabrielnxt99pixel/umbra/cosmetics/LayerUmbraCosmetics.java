@@ -959,13 +959,16 @@ public class LayerUmbraCosmetics implements LayerRenderer<EntityLivingBase> {
                 caixa((x - 0.25f) * s, -5.1f * s, -4.8f * s, (x + 0.25f) * s, -3.3f * s, -4.72f * s, 0xFFFFFF, 0.5f);
             }
         } else if (estilo.equals("bandana")) {
-            float e = 4.35f;
-            caixa(-e * s, -3.8f * s, -e * s, e * s, 0.2f * s, e * s, cor);
-            for (int i = 0; i < 4; i++) cubo(-3f + i * 2f, -2f + (i % 2), -e - 0.05f, 0.6f, 0xFFFFFF, 1f);
-            float bal = (float) Math.sin(t * 0.15f) * 0.3f;
-            caixa(-0.8f * s, -2f * s, e * s, 0.8f * s, 1f * s, (e + 0.6f) * s, det);
-            cubo(-0.6f + bal, 2.2f, e + 0.4f, 1.2f, cor, 1f);
-            cubo(0.7f - bal, 2.4f, e + 0.4f, 1.2f, cor, 1f);
+            // faixa na testa, em volta da cabeca, com o no atras
+            float e = 4.3f;
+            caixa(-e * s, -7.9f * s, -e * s, e * s, -6.1f * s, e * s, cor);
+            for (int i = 0; i < 4; i++) cubo(-3f + i * 2f, -7f, -e - 0.04f, 0.55f, 0xFFFFFF, 1f);
+            for (int i = 0; i < 3; i++) cubo(-e - 0.04f, -7f, -2.5f + i * 2.5f, 0.55f, 0xFFFFFF, 1f);
+            for (int i = 0; i < 3; i++) cubo(e + 0.04f, -7f, -2.5f + i * 2.5f, 0.55f, 0xFFFFFF, 1f);
+            float bal = (float) Math.sin(t * 0.15f) * 0.35f;
+            caixa(-0.9f * s, -7.8f * s, e * s, 0.9f * s, -6.2f * s, (e + 0.7f) * s, det);
+            caixa((-1.4f + bal) * s, -6.4f * s, (e + 0.3f) * s, (-0.3f + bal) * s, -3.4f * s, (e + 0.8f) * s, cor);
+            caixa((0.4f - bal) * s, -6.4f * s, (e + 0.3f) * s, (1.5f - bal) * s, -3.9f * s, (e + 0.8f) * s, cor);
         } else if (estilo.equals("scarf")) {
             caixa(-4.6f * s, -0.4f * s, -2.6f * s, 4.6f * s, 1.8f * s, 2.6f * s, cor);
             for (int i = 0; i < 5; i++) {

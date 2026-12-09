@@ -115,11 +115,19 @@ public class UmbraUpdateBanner {
     private static void abrirLink() {
         try {
             Desktop.getDesktop().browse(new URI(UmbraUpdater.link));
-        } catch (Throwable t) {
-            try {
-                Runtime.getRuntime().exec(new String[]{"rundll32", "url.dll,FileProtocolHandler", UmbraUpdater.link});
-            } catch (Throwable ignored) {
-            }
+            return;
+        } catch (Throwable ignored) {
         }
+        try {
+            if (System.getProperty("os.name", "").toLowerCase().contains("win")) {
+                Runtime.getRuntime().exec(new String[]{"rundll32", "url.dll,FileProtocolHandler", UmbraUpdater.link});
+                return;
+            }
+        } catch (Throwable ignored) {
+        }
+        // celular / sem navegador: copia o link
+        GuiScreen.setClipboardString(UmbraUpdater.link);
+        UmbraUpdater.status = "Link copiado! Cole no navegador.";
+        UmbraUpdater.statusAte = System.currentTimeMillis() + 6000;
     }
 }
