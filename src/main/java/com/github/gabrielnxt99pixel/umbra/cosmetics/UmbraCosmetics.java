@@ -34,7 +34,8 @@ public final class UmbraCosmetics {
         ESTILOS.put(WINGS, new String[][]{{"galaxy", "Galaxy"}, {"crystal", "Crystal"}, {"prism", "Rainbow"},
                 {"chains", "Chains"}, {"seraph", "Seraph"}, {"dragon", "Dragon"}, {"angel", "Angel"}, {"demon", "Demon"}});
         ESTILOS.put(PET, new String[][]{{"dragon1", "1 Dragon"}, {"dragon2", "2 Dragons"}, {"dragon3", "3 Dragons"}});
-        ESTILOS.put(GLOVES, new String[][]{{"classic", "Classic"}, {"boxing", "Boxing"}});
+        ESTILOS.put(GLOVES, new String[][]{{"frost", "Frost"}, {"blaze", "Blaze"}, {"void", "Void"},
+                {"toxic", "Toxic"}, {"storm", "Storm"}, {"voxel", "Voxel"}, {"classic", "Classic"}, {"boxing", "Boxing"}});
     }
 
     /** Paleta de cores (id, nome, cor principal, cor de detalhe). */
@@ -93,19 +94,75 @@ public final class UmbraCosmetics {
 
     /** Asas desenhadas (textura propria): a cor nao muda nada nelas. */
     public static boolean temCoresProprias(String categoria, String estilo) {
-        return WINGS.equals(categoria) && LayerUmbraCosmetics.asaDesenhada(estilo) != null;
+        if (WINGS.equals(categoria)) return LayerUmbraCosmetics.asaDesenhada(estilo) != null;
+        if (GLOVES.equals(categoria)) return LayerUmbraCosmetics.luvaTematica(estilo);
+        return false;
     }
 
     public static String estilo(String valor) {
         if (valor == null || valor.isEmpty()) return "";
-        int i = valor.indexOf('_');
-        return i < 0 ? valor : valor.substring(0, i);
+        return valor.split("_")[0];
     }
 
     public static String corDe(String valor) {
         if (valor == null) return "umbra";
-        int i = valor.indexOf('_');
-        return i < 0 ? "umbra" : valor.substring(i + 1);
+        String[] p = valor.split("_");
+        return p.length > 1 && !p[1].startsWith("s") ? p[1] : "umbra";
+    }
+
+    /** tamanho em % (asas). 100 = normal */
+    public static int tamanhoDe(String valor) {
+        if (valor == null) return 100;
+        for (String p : valor.split("_")) {
+            if (p.length() > 1 && p.charAt(0) == 's') {
+                try {
+                    int n = Integer.parseInt(p.substring(1));
+                    return Math.max(TAM_MIN, Math.min(TAM_MAX, n));
+                } catch (NumberFormatException ignored) {
+                }
+            }
+        }
+        return 100;
+    }
+
+    public static final int TAM_MIN = 50, TAM_MAX = 200;
+    private static volatile int tamanhoAsa = 100;
+
+    public static int tamanhoAsa() {
+        return tamanhoAsa;
+    }
+
+    /** muda o tamanho das asas; enviar=false enquanto arrasta, true ao soltar */
+    public static void escolherTamanho(int pct, boolean enviar) {
+        tamanhoAsa = Math.max(TAM_MIN, Math.min(TAM_MAX, Math.round(pct / 5f) * 5));
+        String est = estilo(meu(WINGS));
+        if (!est.isEmpty()) meus.put(WINGS, montar(WINGS, est, corEscolhida(WINGS)));
+        if (enviar) mudou();
+    }
+
+    private static String montar(String categoria, String estilo, String cor) {
+        String v = estilo + "_" + cor;
+        if (WINGS.equals(categoria) && tamanhoAsa != 100) v += "_s" + tamanhoAsa;
+        return v;
+    }
+
+    /** "Remove all my cosmetics": desliga tudo (some para voce e para os outros) */
+    public static void removerTodos() {
+        meus.clear();
+        mudou();
+    }
+
+    /** Mostrar cosmeticos (e capas) dos outros jogadores - mesma opcao do FPS Boost */
+    public static boolean mostrandoOutros() {
+        return !UmbraPerf.HIDE_OTHERS.value;
+    }
+
+    public static void alternarOutros() {
+        UmbraPerf.HIDE_OTHERS.value = !UmbraPerf.HIDE_OTHERS.value;
+        try {
+            com.umbra.Umbra.config().markDirty();
+        } catch (Throwable ignored) {
+        }
     }
 
     public static String meu(String categoria) {
@@ -122,14 +179,14 @@ public final class UmbraCosmetics {
 
     public static void escolherEstilo(String categoria, String estilo) {
         if (estilo == null || estilo.isEmpty()) meus.remove(categoria);
-        else meus.put(categoria, estilo + "_" + corEscolhida(categoria));
+        else meus.put(categoria, montar(categoria, estilo, corEscolhida(categoria)));
         mudou();
     }
 
     public static void escolherCor(String categoria, String cor) {
         ultimaCor.put(categoria, cor);
         String est = estilo(meu(categoria));
-        if (!est.isEmpty()) meus.put(categoria, est + "_" + cor);
+        if (!est.isEmpty()) meus.put(categoria, montar(categoria, est, cor));
         mudou();
     }
 
@@ -193,6 +250,7 @@ public final class UmbraCosmetics {
                     }
                     if (o.has(c + "Color")) ultimaCor.put(c, o.get(c + "Color").getAsString());
                 }
+                if (o.has("wingsSize")) tamanhoAsa = o.get("wingsSize").getAsInt();
             }
         } catch (Exception ignored) {
         }
@@ -202,6 +260,7 @@ public final class UmbraCosmetics {
         try {
             JsonObject o = meusJson();
             for (Map.Entry<String, String> e : ultimaCor.entrySet()) o.addProperty(e.getKey() + "Color", e.getValue());
+            o.addProperty("wingsSize", tamanhoAsa);
             try (OutputStreamWriter w = new OutputStreamWriter(new FileOutputStream(arquivo()), "UTF-8")) {
                 w.write(o.toString());
             }

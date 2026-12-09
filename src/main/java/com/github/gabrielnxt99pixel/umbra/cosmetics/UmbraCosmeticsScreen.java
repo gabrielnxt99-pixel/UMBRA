@@ -23,12 +23,34 @@ public class UmbraCosmeticsScreen extends GuiScreen {
             "Glowing rings and orbs around you",
             "Dragon, angel or demon wings",
             "Mini dragons flying around you",
-            "Gloves on your hands"};
+            "Voxel gloves with effects"};
 
     private final GuiScreen anterior;
     private int aba = 0;
     private final List<Botao> botoes = new ArrayList<Botao>();
     private int px, py, pw, ph;
+    private int barX, barY, barW;
+    private boolean barraVisivel = false, arrastando = false;
+
+    private void moverBarra(int mx, boolean enviar) {
+        float f = Math.max(0f, Math.min(1f, (mx - barX) / (float) barW));
+        UmbraCosmetics.escolherTamanho(Math.round(UmbraCosmetics.TAM_MIN + f * (UmbraCosmetics.TAM_MAX - UmbraCosmetics.TAM_MIN)), enviar);
+    }
+
+    @Override
+    protected void mouseClickMove(int mx, int my, int botao, long tempo) {
+        if (arrastando) moverBarra(mx, false);
+        super.mouseClickMove(mx, my, botao, tempo);
+    }
+
+    @Override
+    protected void mouseReleased(int mx, int my, int estado) {
+        if (arrastando) {
+            arrastando = false;
+            moverBarra(mx, true);
+        }
+        super.mouseReleased(mx, my, estado);
+    }
 
     public UmbraCosmeticsScreen(GuiScreen anterior) {
         this.anterior = anterior;
@@ -44,7 +66,7 @@ public class UmbraCosmeticsScreen extends GuiScreen {
     @Override
     public void initGui() {
         pw = Math.min(380, width - 20);
-        ph = Math.min(230, height - 20);
+        ph = Math.min(250, height - 10);
         px = (width - pw) / 2;
         py = (height - ph) / 2;
     }
@@ -101,6 +123,14 @@ public class UmbraCosmeticsScreen extends GuiScreen {
             botoes.add(new Botao(x, y, tabW - 2, 16, new Runnable() { public void run() { aba = idx; } }));
         }
 
+        // rodape: remover tudo / mostrar cosmeticos dos outros
+        int yRod = py + ph - 22, xRod = ax;
+        xRod = chip(xRod, yRod, EnumChatFormatting.RED + "Remove all my cosmetics", false, mx, my,
+                new Runnable() { public void run() { UmbraCosmetics.removerTodos(); } });
+        boolean outros = UmbraCosmetics.mostrandoOutros();
+        chip(xRod, yRod, "Others' cosmetics: " + (outros ? EnumChatFormatting.GREEN + "ON" : EnumChatFormatting.RED + "OFF"),
+                false, mx, my, new Runnable() { public void run() { UmbraCosmetics.alternarOutros(); } });
+
         final String cat = UmbraCosmetics.CATEGORIAS[aba];
         int y = py + 46;
         fontRendererObj.drawString(DICAS[aba], ax, y, CINZA);
@@ -117,13 +147,29 @@ public class UmbraCosmeticsScreen extends GuiScreen {
             if (x + fontRendererObj.getStringWidth(e[1]) + 14 > ax + aw) { x = ax; y += 18; }
             x = chip(x, y, e[1], atual.equals(e[0]), mx, my, new Runnable() { public void run() { UmbraCosmetics.escolherEstilo(cat, e[0]); } });
         }
-        y += 26;
+        y += 22;
+
+        // tamanho (so asas)
+        if (cat.equals(UmbraCosmetics.WINGS) && !atual.isEmpty()) {
+            fontRendererObj.drawString("SIZE", ax, y + 3, 0xFFB79CF0);
+            barX = ax + 32; barY = y + 2; barW = Math.min(150, aw - 80);
+            int tam = UmbraCosmetics.tamanhoAsa();
+            float f = (tam - UmbraCosmetics.TAM_MIN) / (float) (UmbraCosmetics.TAM_MAX - UmbraCosmetics.TAM_MIN);
+            drawRect(barX, barY + 3, barX + barW, barY + 6, 0xFF2A1F3D);
+            drawRect(barX, barY + 3, barX + (int) (barW * f), barY + 6, BORDA);
+            int kx = barX + (int) (barW * f);
+            drawRect(kx - 3, barY, kx + 3, barY + 9, 0xFFFFFFFF);
+            fontRendererObj.drawStringWithShadow(tam + "%", barX + barW + 8, y + 3, 0xFFFFFF);
+            barraVisivel = true;
+            y += 18;
+        } else {
+            barraVisivel = false;
+        }
 
         // cores (asas desenhadas usam as cores do proprio desenho)
         if (UmbraCosmetics.temCoresProprias(cat, atual)) {
             fontRendererObj.drawString("COLOR", ax, y, 0xFFB79CF0);
             fontRendererObj.drawString("This design uses its own colors", ax, y + 12, CINZA);
-            fontRendererObj.drawString("Visible to everyone using UMBRA", ax, py + ph - 16, 0xFF6F6585);
             super.drawScreen(mx, my, partialTicks);
             return;
         }
@@ -144,9 +190,6 @@ public class UmbraCosmeticsScreen extends GuiScreen {
         y += linhas * (sw + gap) + 4;
         fontRendererObj.drawString("Selected: " + UmbraCosmetics.nomeCor(corAtual), ax, y, CINZA);
 
-        // rodape
-        String rod = "Visible to everyone using UMBRA";
-        fontRendererObj.drawString(rod, ax, py + ph - 16, 0xFF6F6585);
 
         super.drawScreen(mx, my, partialTicks);
     }
@@ -163,6 +206,11 @@ public class UmbraCosmeticsScreen extends GuiScreen {
 
     @Override
     protected void mouseClicked(int mx, int my, int botao) throws IOException {
+        if (botao == 0 && barraVisivel && mx >= barX - 4 && mx <= barX + barW + 4 && my >= barY - 2 && my <= barY + 11) {
+            arrastando = true;
+            moverBarra(mx, false);
+            return;
+        }
         if (botao == 0) {
             for (Botao b : new ArrayList<Botao>(botoes)) {
                 if (b.em(mx, my)) {

@@ -279,6 +279,8 @@ public class LayerUmbraCosmetics implements LayerRenderer<EntityLivingBase> {
         GlStateManager.pushMatrix();
         GlStateManager.translate(0f, p.isSneaking() ? 0.33f : 0.12f, p.isSneaking() ? 0.3f : 0.15f);
         if (p.isSneaking()) GlStateManager.rotate(28f, 1f, 0f, 0f);
+        float k = UmbraCosmetics.tamanhoDe(valor) / 100f;
+        GlStateManager.scale(k, k, k);
         for (int lado = -1; lado <= 1; lado += 2) {
             GlStateManager.pushMatrix();
             GlStateManager.scale(lado, 1f, 1f);
@@ -513,8 +515,137 @@ public class LayerUmbraCosmetics implements LayerRenderer<EntityLivingBase> {
         semTextura(false);
         GlStateManager.depthMask(true);
 
-        braco(m.bipedRightArm, true, fino, boxe, cor, detalhe);
-        braco(m.bipedLeftArm, false, fino, boxe, cor, detalhe);
+        if (estilo.equals("classic") || estilo.equals("boxing")) {
+            braco(m.bipedRightArm, true, fino, boxe, cor, detalhe);
+            braco(m.bipedLeftArm, false, fino, boxe, cor, detalhe);
+        } else {
+            bracoVoxel(m.bipedRightArm, true, fino, estilo, corId, t);
+            bracoVoxel(m.bipedLeftArm, false, fino, estilo, corId, t);
+        }
+    }
+
+    // ---------- luvas voxel (Frost, Blaze, Void, Toxic, Storm, Voxel) ----------
+
+    private static final Map<String, int[]> TEMAS = new HashMap<String, int[]>();
+    static {
+        TEMAS.put("frost", new int[]{0x7FE8F2, 0x45C8E0, 0x2BA6C9, 0xB8F6FF, 0x1F86A8});
+        TEMAS.put("blaze", new int[]{0xFFB020, 0xFF7A10, 0xFFE04A, 0xE84A10, 0xFFC94A});
+        TEMAS.put("void", new int[]{0x0B0A12, 0x15131F, 0x1F1A2E, 0x050508, 0x2A2340});
+        TEMAS.put("toxic", new int[]{0x5BE35B, 0x2FB52F, 0x9CFF6E, 0x1F7A1F, 0x7CF07C});
+        TEMAS.put("storm", new int[]{0xDDF6FF, 0x9FD8FF, 0x5FAFFF, 0xFFFFFF, 0x3C7CE0});
+    }
+
+    /** Luvas com cores proprias (nao usam a paleta) */
+    public static boolean luvaTematica(String estilo) {
+        return TEMAS.containsKey(estilo);
+    }
+
+    /** cubinhos da luva, gerados uma vez por estilo/lado/tipo de braco: {x0,y0,z0,x1,y1,z1,indiceCor} */
+    private static final Map<String, float[][]> VOXELS = new HashMap<String, float[][]>();
+
+    private static float[][] voxels(String estilo, boolean direito, boolean fino) {
+        String chave = estilo + direito + fino;
+        float[][] v = VOXELS.get(chave);
+        if (v != null) return v;
+        java.util.Random r = new java.util.Random(estilo.hashCode() * 31L + (direito ? 1 : 2));
+        float largura = fino ? 3f : 4f;
+        float x0 = direito ? (fino ? -2f : -3f) : -1f, x1 = x0 + largura;
+        boolean grande = estilo.equals("void");
+        float inf = grande ? 1.0f : 0.6f;
+        float yTopo = grande ? 5.5f : 6.4f, yFim = 10f + inf;
+        java.util.List<float[]> lista = new java.util.ArrayList<float[]>();
+        // corpo da luva em fatias (cada fatia com um tom)
+        int fatias = 4;
+        for (int i = 0; i < fatias; i++) {
+            float a = yTopo + (yFim - yTopo) * i / fatias, b = yTopo + (yFim - yTopo) * (i + 1) / fatias;
+            lista.add(new float[]{x0 - inf, a, -2f - inf, x1 + inf, b, 2f + inf, r.nextInt(5)});
+        }
+        // cubinhos saindo da superficie (o visual "voxel")
+        int n = grande ? 22 : 18;
+        for (int i = 0; i < n; i++) {
+            float tam = 0.7f + r.nextFloat() * (grande ? 1.1f : 0.8f);
+            float y = yTopo + r.nextFloat() * (yFim - yTopo - tam);
+            int lado = r.nextInt(4);
+            float px, pz;
+            if (lado == 0) { px = x0 - inf - tam * 0.5f; pz = -2f - inf + r.nextFloat() * (4f + 2 * inf - tam); }
+            else if (lado == 1) { px = x1 + inf - tam * 0.5f; pz = -2f - inf + r.nextFloat() * (4f + 2 * inf - tam); }
+            else if (lado == 2) { pz = -2f - inf - tam * 0.5f; px = x0 - inf + r.nextFloat() * (largura + 2 * inf - tam); }
+            else { pz = 2f + inf - tam * 0.5f; px = x0 - inf + r.nextFloat() * (largura + 2 * inf - tam); }
+            lista.add(new float[]{px, y, pz, px + tam, y + tam, pz + tam, r.nextInt(5)});
+        }
+        // punho
+        lista.add(new float[]{x0 - inf - 0.25f, yTopo - 0.3f, -2f - inf - 0.25f, x1 + inf + 0.25f, yTopo + 0.9f, 2f + inf + 0.25f, 4});
+        v = lista.toArray(new float[0][]);
+        VOXELS.put(chave, v);
+        return v;
+    }
+
+    private static void bracoVoxel(ModelRenderer arm, boolean direito, boolean fino, String estilo, String corId, float t) {
+        int[] pal = TEMAS.get(estilo);
+        if (pal == null) {
+            int c = UmbraCosmetics.principal(corId, t);
+            pal = new int[]{c, clarear(c, 0.25f), escurecer(c, 0.2f), clarear(c, 0.45f), escurecer(c, 0.35f)};
+        }
+        GlStateManager.pushMatrix();
+        arm.postRender(0.0625f);
+        float s = 0.0625f;
+        semTextura(false);
+        GlStateManager.depthMask(true);
+        for (float[] c : voxels(estilo, direito, fino)) {
+            caixa(c[0] * s, c[1] * s, c[2] * s, c[3] * s, c[4] * s, c[5] * s, pal[(int) c[6]], 1f);
+        }
+
+        // particulas de cada tema (cubinhos)
+        float cx = direito ? (fino ? -0.5f : -1f) : (fino ? 0.5f : 1f);
+        int seed = direito ? 0 : 7;
+        if (estilo.equals("frost")) {
+            // cubos de gelo flutuando em volta da mao
+            for (int i = 0; i < 6; i++) {
+                double ang = t * 0.05 + i * Math.PI / 3 + seed;
+                float x = cx + (float) Math.cos(ang) * 4.6f, z = (float) Math.sin(ang) * 4.6f;
+                float y = 8.5f + (float) Math.sin(t * 0.08 + i * 1.3) * 2.2f;
+                float tam = 0.55f + 0.25f * (i % 3);
+                caixa((x) * s, y * s, z * s, (x + tam) * s, (y + tam) * s, (z + tam) * s, pal[i % 5], 0.95f);
+            }
+        } else if (estilo.equals("blaze") || estilo.equals("void")) {
+            // fogo / fumaca subindo
+            boolean fogo = estilo.equals("blaze");
+            if (fogo) GlStateManager.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE);
+            GlStateManager.depthMask(false);
+            int n = fogo ? 9 : 7;
+            for (int i = 0; i < n; i++) {
+                float fase = ((t * (fogo ? 0.045f : 0.025f)) + i / (float) n + seed * 0.13f) % 1f;
+                float x = cx + (float) Math.sin(i * 2.4 + seed) * 3.2f, z = (float) Math.cos(i * 1.7 + seed) * 3.2f;
+                float y = 9.5f - fase * (fogo ? 9f : 7f);
+                float tam = (fogo ? 1.0f : 1.4f) * (1f - fase * 0.7f);
+                int cor = fogo ? misturar(0xFFE04A, 0xE8300A, fase) : misturar(0x2A2340, 0x050508, fase);
+                caixa(x * s, y * s, z * s, (x + tam) * s, (y + tam) * s, (z + tam) * s, cor, (1f - fase) * 0.9f);
+            }
+        } else if (estilo.equals("toxic")) {
+            // gotas pingando
+            GlStateManager.depthMask(false);
+            for (int i = 0; i < 5; i++) {
+                float fase = ((t * 0.03f) + i / 5f + seed * 0.21f) % 1f;
+                float x = cx + (float) Math.sin(i * 2.1 + seed) * 2.2f, z = (float) Math.cos(i * 1.3 + seed) * 2.2f;
+                float y = 10.5f + fase * 9f;
+                float tam = 0.7f * (1f - fase * 0.5f);
+                caixa(x * s, y * s, z * s, (x + tam) * s, (y + tam * 1.4f) * s, (z + tam) * s, pal[i % 5], (1f - fase) * 0.95f);
+            }
+        } else if (estilo.equals("storm")) {
+            // faiscas piscando
+            GlStateManager.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE);
+            GlStateManager.depthMask(false);
+            long tick = (long) (t * 0.5f);
+            java.util.Random r = new java.util.Random(tick * 131 + seed);
+            for (int i = 0; i < 7; i++) {
+                float x = cx + (r.nextFloat() - 0.5f) * 9f, z = (r.nextFloat() - 0.5f) * 9f, y = 6f + r.nextFloat() * 7f;
+                float tam = 0.35f + r.nextFloat() * 0.45f;
+                caixa(x * s, y * s, z * s, (x + tam) * s, (y + tam) * s, (z + tam) * s, i % 2 == 0 ? 0xFFFFFF : 0x9FD8FF, 0.9f);
+            }
+        }
+        GlStateManager.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
+        GlStateManager.depthMask(true);
+        GlStateManager.popMatrix();
     }
 
     private static void braco(ModelRenderer arm, boolean direito, boolean fino, boolean boxe, int cor, int detalhe) {
@@ -542,25 +673,29 @@ public class LayerUmbraCosmetics implements LayerRenderer<EntityLivingBase> {
 
     /** caixa colorida com sombreado por face (sem luz do jogo) */
     private static void caixa(float x0, float y0, float z0, float x1, float y1, float z1, int cor) {
+        caixa(x0, y0, z0, x1, y1, z1, cor, 1f);
+    }
+
+    private static void caixa(float x0, float y0, float z0, float x1, float y1, float z1, int cor, float a) {
         Tessellator tes = Tessellator.getInstance();
         WorldRenderer w = tes.getWorldRenderer();
         w.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_COLOR);
         int topo = clarear(cor, 0.12f), lado = cor, lado2 = escurecer(cor, 0.18f), baixo = escurecer(cor, 0.35f);
         // y cresce para baixo: y0 = em cima, y1 = embaixo
-        face(w, x0, y0, z0, x1, y0, z0, x1, y0, z1, x0, y0, z1, topo);
-        face(w, x0, y1, z0, x0, y1, z1, x1, y1, z1, x1, y1, z0, baixo);
-        face(w, x0, y0, z0, x0, y1, z0, x1, y1, z0, x1, y0, z0, lado);
-        face(w, x0, y0, z1, x1, y0, z1, x1, y1, z1, x0, y1, z1, lado);
-        face(w, x0, y0, z0, x0, y0, z1, x0, y1, z1, x0, y1, z0, lado2);
-        face(w, x1, y0, z0, x1, y1, z0, x1, y1, z1, x1, y0, z1, lado2);
+        face(w, x0, y0, z0, x1, y0, z0, x1, y0, z1, x0, y0, z1, topo, a);
+        face(w, x0, y1, z0, x0, y1, z1, x1, y1, z1, x1, y1, z0, baixo, a);
+        face(w, x0, y0, z0, x0, y1, z0, x1, y1, z0, x1, y0, z0, lado, a);
+        face(w, x0, y0, z1, x1, y0, z1, x1, y1, z1, x0, y1, z1, lado, a);
+        face(w, x0, y0, z0, x0, y0, z1, x0, y1, z1, x0, y1, z0, lado2, a);
+        face(w, x1, y0, z0, x1, y1, z0, x1, y1, z1, x1, y0, z1, lado2, a);
         tes.draw();
     }
 
     private static void face(WorldRenderer w, float ax, float ay, float az, float bx, float by, float bz,
-                             float cx, float cy, float cz, float dx, float dy, float dz, int cor) {
-        v(w, ax, ay, az, cor, 1f);
-        v(w, bx, by, bz, cor, 1f);
-        v(w, cx, cy, cz, cor, 1f);
-        v(w, dx, dy, dz, cor, 1f);
+                             float cx, float cy, float cz, float dx, float dy, float dz, int cor, float a) {
+        v(w, ax, ay, az, cor, a);
+        v(w, bx, by, bz, cor, a);
+        v(w, cx, cy, cz, cor, a);
+        v(w, dx, dy, dz, cor, a);
     }
 }
