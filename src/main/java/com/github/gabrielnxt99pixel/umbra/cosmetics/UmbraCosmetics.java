@@ -127,8 +127,8 @@ public final class UmbraCosmetics {
 
     public static final int TAM_MIN = 50, TAM_MAX = 200;
 
-    /** Esconder a capa de quem esta usando asas (opcao local, padrao: esconder) */
-    private static volatile boolean capaComAsas = false;
+    /** Capa junto com asas (asas por cima da capa). false = esconder a capa de quem usa asas */
+    private static volatile boolean capaComAsas = true;
 
     public static boolean capaComAsas() {
         return capaComAsas;
@@ -263,7 +263,7 @@ public final class UmbraCosmetics {
                     if (o.has(c + "Color")) ultimaCor.put(c, o.get(c + "Color").getAsString());
                 }
                 if (o.has("wingsSize")) tamanhoAsa = o.get("wingsSize").getAsInt();
-                if (o.has("capeWithWings")) capaComAsas = o.get("capeWithWings").getAsBoolean();
+                if (o.has("capeWithWings2")) capaComAsas = o.get("capeWithWings2").getAsBoolean();
             }
         } catch (Exception ignored) {
         }
@@ -274,7 +274,7 @@ public final class UmbraCosmetics {
             JsonObject o = meusJson();
             for (Map.Entry<String, String> e : ultimaCor.entrySet()) o.addProperty(e.getKey() + "Color", e.getValue());
             o.addProperty("wingsSize", tamanhoAsa);
-            o.addProperty("capeWithWings", capaComAsas);
+            o.addProperty("capeWithWings2", capaComAsas);
             try (OutputStreamWriter w = new OutputStreamWriter(new FileOutputStream(arquivo()), "UTF-8")) {
                 w.write(o.toString());
             }
