@@ -384,12 +384,6 @@ public class UmbraCosmeticsScreen extends GuiScreen {
                 fontRendererObj.drawString(tam + "%", barX + barW + 5, oy, 0xFFFFFF);
                 barraVisivel = true;
                 oy += 13;
-                boolean capa = UmbraCosmetics.capaComAsas();
-                String sc = "Cape: " + (capa ? EnumChatFormatting.GREEN + "Shown" : EnumChatFormatting.RED + "Hidden");
-                boolean em = mx >= x + 6 && mx < x + w - 6 && my >= oy && my < oy + 12;
-                drawRect(x + 6, oy, x + w - 6, oy + 12, em ? 0xFF2E1D4D : 0xFF1E152F);
-                fontRendererObj.drawString(sc, x + 10, oy + 2, TEXTO);
-                areas.add(new Area(x + 6, oy, w - 12, 12, new Runnable() { public void run() { UmbraCosmetics.alternarCapaComAsas(); } }));
                 oy += 16;
             } else {
                 oy += 29;

@@ -110,7 +110,7 @@ public class LayerUmbraCosmetics implements LayerRenderer<EntityLivingBase> {
             if (!luvas.isEmpty()) luvas(p, luvas, t);
             if (!chapeu.isEmpty()) chapeu(chapeu, t);
             if (!acess.isEmpty()) acessorio(acess, t);
-            if (!asas.isEmpty()) asas(p, asas, t);
+            if (!asas.isEmpty()) asas(p, asas, t, partialTicks);
             if (!pet.isEmpty()) dragoes(p, pet, t, partialTicks);
             if (!aura.isEmpty()) aura(aura, t);
         } catch (Throwable ignored) {
@@ -271,7 +271,33 @@ public class LayerUmbraCosmetics implements LayerRenderer<EntityLivingBase> {
     // ASAS
     // =====================================================================
 
-    private static void asas(AbstractClientPlayer p, String valor, float t) {
+    /** angulo da capa (mesma conta da capa do Minecraft), em graus */
+    private static float anguloCapa(AbstractClientPlayer p, float pt) {
+        double d0 = p.prevChasingPosX + (p.chasingPosX - p.prevChasingPosX) * pt - (p.prevPosX + (p.posX - p.prevPosX) * pt);
+        double d1 = p.prevChasingPosY + (p.chasingPosY - p.prevChasingPosY) * pt - (p.prevPosY + (p.posY - p.prevPosY) * pt);
+        double d2 = p.prevChasingPosZ + (p.chasingPosZ - p.prevChasingPosZ) * pt - (p.prevPosZ + (p.posZ - p.prevPosZ) * pt);
+        float f = p.prevRenderYawOffset + (p.renderYawOffset - p.prevRenderYawOffset) * pt;
+        double d3 = Math.sin(f * Math.PI / 180.0), d4 = -Math.cos(f * Math.PI / 180.0);
+        float f1 = (float) d1 * 10f;
+        f1 = Math.max(-6f, Math.min(32f, f1));
+        float f2 = (float) (d0 * d3 + d2 * d4) * 100f;
+        if (f2 < 0f) f2 = 0f;
+        float f4 = p.prevCameraYaw + (p.cameraYaw - p.prevCameraYaw) * pt;
+        f1 += (float) Math.sin((p.prevDistanceWalkedModified + (p.distanceWalkedModified - p.prevDistanceWalkedModified) * pt) * 6f) * 32f * f4;
+        if (p.isSneaking()) f1 += 25f;
+        return Math.max(0f, Math.min(110f, 6f + f2 / 2f + f1));
+    }
+
+    private static boolean temCapa(AbstractClientPlayer p) {
+        try {
+            return p.hasPlayerInfo() && p.getLocationCape() != null
+                    && p.isWearing(net.minecraft.entity.player.EnumPlayerModelParts.CAPE);
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    private static void asas(AbstractClientPlayer p, String valor, float t, float pt) {
         String estilo = UmbraCosmetics.estilo(valor), corId = UmbraCosmetics.corDe(valor);
         int cor = UmbraCosmetics.principal(corId, t), escura = UmbraCosmetics.detalhe(corId, t);
         semTextura(false);
@@ -283,7 +309,13 @@ public class LayerUmbraCosmetics implements LayerRenderer<EntityLivingBase> {
         float abrir = voando ? 0f : 18f;
 
         GlStateManager.pushMatrix();
-        GlStateManager.translate(0f, p.isSneaking() ? 0.33f : 0.12f, p.isSneaking() ? 0.36f : 0.22f);
+        // com capa: as asas ficam logo atras da capa (por cima dela, vendo de costas), acompanhando o balanco
+        float zAsa = p.isSneaking() ? 0.36f : 0.22f;
+        if (temCapa(p)) {
+            float ang = (float) Math.toRadians(anguloCapa(p, pt));
+            zAsa = Math.max(zAsa, 0.125f + 0.7f * (float) Math.sin(ang) + 0.07f);
+        }
+        GlStateManager.translate(0f, p.isSneaking() ? 0.33f : 0.12f, zAsa);
         if (p.isSneaking()) GlStateManager.rotate(28f, 1f, 0f, 0f);
         float k = UmbraCosmetics.tamanhoDe(valor) / 100f;
         GlStateManager.scale(k, k, k);
