@@ -30,6 +30,8 @@ public final class UmbraOnline {
 
     /** Jogadores do UMBRA online agora (seguro para ler de qualquer thread, ex.: no HUD). */
     public static final List<String> ONLINE = new CopyOnWriteArrayList<String>();
+    private static final java.util.Set<String> ONLINE_LOWER =
+            java.util.Collections.newSetFromMap(new ConcurrentHashMap<String, Boolean>());
 
     /** Capa escolhida por cada jogador online (nome em minusculas -> id da capa). */
     public static final Map<String, String> CAPAS = new ConcurrentHashMap<String, String>();
@@ -60,6 +62,7 @@ public final class UmbraOnline {
                 @Override public void onMessage(String msg) { tratar(msg); }
                 @Override public void onClose(int code, String reason, boolean remote) {
                     ONLINE.clear();
+                    ONLINE_LOWER.clear();
                     CAPAS.clear();
                     reconectarDepois();
                 }
@@ -101,10 +104,7 @@ public final class UmbraOnline {
 
     /** true se esse jogador esta com o UMBRA aberto agora */
     public static boolean temUmbra(String nome) {
-        for (String n : ONLINE) {
-            if (n.equalsIgnoreCase(nome)) return true;
-        }
-        return false;
+        return nome != null && ONLINE_LOWER.contains(nome.toLowerCase());
     }
 
     public static void enviarChat(String texto) {
@@ -138,7 +138,11 @@ public final class UmbraOnline {
         if (o.has("online")) {
             JsonArray arr = o.getAsJsonArray("online");
             ONLINE.clear();
-            for (JsonElement el : arr) ONLINE.add(el.getAsString());
+            ONLINE_LOWER.clear();
+            for (JsonElement el : arr) {
+                ONLINE.add(el.getAsString());
+                ONLINE_LOWER.add(el.getAsString().toLowerCase());
+            }
         }
 
         if (o.has("capes") && o.get("capes").isJsonObject()) {

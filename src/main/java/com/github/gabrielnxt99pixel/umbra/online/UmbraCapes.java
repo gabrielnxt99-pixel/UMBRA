@@ -4,7 +4,9 @@ import net.minecraft.util.ResourceLocation;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Ponte com o sistema de capas do UMBRA Client (com.umbra.cosmetics.CapeManager).
@@ -55,15 +57,23 @@ public final class UmbraCapes {
         }
     }
 
+    // cache id -> textura, para nao procurar na lista toda a cada frame
+    private static final Map<String, ResourceLocation> cache = new HashMap<String, ResourceLocation>();
+    private static int tamanhoCache = -1;
+
     /** textura da capa com esse id, ou null se nao existir neste PC */
     public static ResourceLocation textura(String id) {
         if (id == null || id.isEmpty() || !iniciar()) return null;
         try {
-            for (Object c : (List<?>) mLista.invoke(manager)) {
-                if (id.equals(fId.get(c))) {
-                    return (ResourceLocation) mTextura.invoke(c);
+            List<?> lista = (List<?>) mLista.invoke(manager);
+            if (lista.size() != tamanhoCache) {
+                cache.clear();
+                for (Object c : lista) {
+                    cache.put((String) fId.get(c), (ResourceLocation) mTextura.invoke(c));
                 }
+                tamanhoCache = lista.size();
             }
+            return cache.get(id);
         } catch (Throwable ignored) {
         }
         return null;
