@@ -65,12 +65,56 @@ public final class UmbraUpdater {
 
     /** Chamado ao abrir o jogo. jar = UMBRA-Client.jar da pasta mods; pasta = .minecraft */
     public static void iniciar(File jar, File pasta) {
-        log("build atual " + minhaBuild() + ", jar " + jar);
-        if (jar == null || !jar.isFile() || !jar.getName().toLowerCase().endsWith(".jar")) return;
-        if (minhaBuild() <= 0) return;
-        jarAtual = jar;
         pastaJogo = pasta;
+        if (!ehJar(jar)) jar = acharJar(pasta);
+        log("build atual " + minhaBuild() + ", jar " + jar + ", sistema " + System.getProperty("os.name"));
+        if (!ehJar(jar) || minhaBuild() <= 0) return;
+        jarAtual = jar;
         verificar(false);
+    }
+
+    private static boolean ehJar(File f) {
+        return f != null && f.isFile() && f.getName().toLowerCase().endsWith(".jar");
+    }
+
+    /** Alguns launchers (ex.: celular) nao informam o arquivo do mod: procura de outros jeitos */
+    private static File acharJar(File pasta) {
+        // 1) de onde esta classe foi carregada
+        try {
+            java.net.URL u = UmbraUpdater.class.getProtectionDomain().getCodeSource().getLocation();
+            String caminho = java.net.URLDecoder.decode(u.getPath(), "UTF-8");
+            if (caminho.startsWith("file:")) caminho = caminho.substring(5);
+            int i = caminho.indexOf(".jar!");
+            if (i >= 0) caminho = caminho.substring(0, i + 4);
+            File f = new File(caminho);
+            if (ehJar(f)) return f;
+        } catch (Throwable ignored) {
+        }
+        // 2) procura na pasta mods um jar com o UMBRA dentro
+        try {
+            File mods = new File(pasta, "mods");
+            File[] lista = mods.listFiles();
+            if (lista != null) {
+                for (File f : lista) {
+                    if (!ehJar(f)) continue;
+                    if (f.getName().toLowerCase().contains("umbra")) return f;
+                }
+                for (File f : lista) {
+                    if (!ehJar(f)) continue;
+                    try (java.util.zip.ZipFile z = new java.util.zip.ZipFile(f)) {
+                        if (z.getEntry("umbra-build.properties") != null) return f;
+                    } catch (Throwable ignored) {
+                    }
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return null;
+    }
+
+    /** o botao aparece sempre no menu; se o arquivo nao foi achado, so avisa e copia o link */
+    public static boolean botaoVisivel() {
+        return minhaBuild() > 0;
     }
 
     public static boolean ativo() {
@@ -90,7 +134,25 @@ public final class UmbraUpdater {
     /** Botao "Verificar atualizacao" / comando: confere agora e mostra o resultado. */
     public static void verificar(final boolean manual) {
         if (!ativo()) {
-            if (manual) mostrarStatus("Atualizacao automatica indisponivel nesta instalacao.");
+            if (!manual) return;
+            mostrarStatus("Verificando atualizacao...");
+            Thread t = new Thread(new Runnable() {
+                @Override public void run() {
+                    try {
+                        int remota = buildRemota();
+                        if (remota <= minhaBuild()) {
+                            mostrarStatus("Voce ja esta na versao mais nova (build " + minhaBuild() + ").");
+                        } else {
+                            net.minecraft.client.gui.GuiScreen.setClipboardString(DOWNLOAD);
+                            mostrarStatus("Build " + remota + " disponivel! Link copiado: baixe e troque na pasta mods.");
+                        }
+                    } catch (Exception e) {
+                        mostrarStatus("Nao consegui verificar agora (sem internet?).");
+                    }
+                }
+            }, "UMBRA-Updater");
+            t.setDaemon(true);
+            t.start();
             return;
         }
         if (verificando) {
@@ -188,7 +250,7 @@ public final class UmbraUpdater {
 
     private static void mostrarStatus(String s) {
         status = s;
-        statusAte = System.currentTimeMillis() + 6000;
+        statusAte = System.currentTimeMillis() + 9000;
     }
 
     /** Botao "Atualizar agora": fecha o Minecraft; o jar novo e instalado logo em seguida. */

@@ -52,7 +52,7 @@ public class UmbraUpdateBanner {
 
     @SubscribeEvent
     public void onTela(GuiScreenEvent.DrawScreenEvent.Post e) {
-        if (!ehMenuPrincipal(e.gui) || !UmbraUpdater.ativo()) return;
+        if (!ehMenuPrincipal(e.gui) || !UmbraUpdater.botaoVisivel()) return;
         FontRenderer f = Minecraft.getMinecraft().fontRendererObj;
         int x = x0(), y = y0(e.gui);
 
@@ -78,7 +78,7 @@ public class UmbraUpdateBanner {
 
     @SubscribeEvent
     public void onClique(GuiScreenEvent.MouseInputEvent.Pre e) {
-        if (!ehMenuPrincipal(e.gui) || !UmbraUpdater.ativo()) return;
+        if (!ehMenuPrincipal(e.gui) || !UmbraUpdater.botaoVisivel()) return;
         if (!Mouse.getEventButtonState() || Mouse.getEventButton() != 0) return;
         Minecraft mc = Minecraft.getMinecraft();
         int mx = Mouse.getEventX() * e.gui.width / mc.displayWidth;
