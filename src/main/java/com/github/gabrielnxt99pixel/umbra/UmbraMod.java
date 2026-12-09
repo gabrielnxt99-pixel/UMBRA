@@ -2,6 +2,7 @@ package com.github.gabrielnxt99pixel.umbra;
 
 import com.github.gabrielnxt99pixel.umbra.online.UmbraChatCommand;
 import com.github.gabrielnxt99pixel.umbra.online.UmbraOnline;
+import com.github.gabrielnxt99pixel.umbra.online.UmbraUpdateBanner;
 import com.github.gabrielnxt99pixel.umbra.online.UmbraUpdater;
 import net.minecraft.client.Minecraft;
 import net.minecraft.util.ChatComponentText;
@@ -25,6 +26,7 @@ public class UmbraMod {
         Minecraft mc = Minecraft.getMinecraft();
         ClientCommandHandler.instance.registerCommand(new UmbraChatCommand());
         MinecraftForge.EVENT_BUS.register(this);
+        MinecraftForge.EVENT_BUS.register(new UmbraUpdateBanner());
         UmbraOnline.conectar(mc.getSession().getUsername());
 
         ModContainer eu = Loader.instance().activeModContainer();
@@ -42,7 +44,7 @@ public class UmbraMod {
         }
 
         String aviso = UmbraUpdater.aviso;
-        if (aviso != null && mc.thePlayer != null) {
+        if (aviso != null && mc.thePlayer != null && UmbraUpdater.pronto) {
             mc.thePlayer.addChatMessage(new ChatComponentText(aviso));
             UmbraUpdater.aviso = null;
         }

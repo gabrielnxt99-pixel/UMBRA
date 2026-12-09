@@ -27,6 +27,13 @@ public final class UmbraUpdater {
     /** Mensagem para mostrar no chat assim que o jogador entrar num mundo. */
     public static volatile String aviso = null;
 
+    /** Build nova encontrada no GitHub (0 = nenhuma). */
+    public static volatile int novaBuild = 0;
+    /** Pagina da versao nova no GitHub. */
+    public static volatile String link = "https://github.com/" + REPO + "/releases/latest";
+    /** true quando o jar novo ja foi baixado e sera instalado ao fechar o jogo. */
+    public static volatile boolean pronto = false;
+
     private UmbraUpdater() {}
 
     public static int minhaBuild() {
@@ -51,6 +58,7 @@ public final class UmbraUpdater {
                 try {
                     int remota = buildRemota();
                     if (remota <= minha) return;
+                    novaBuild = remota;
 
                     File pasta = new File(pastaJogo, "umbra-update");
                     pasta.mkdirs();
@@ -62,6 +70,7 @@ public final class UmbraUpdater {
                     if (!parcial.renameTo(pronto)) return;
 
                     trocarAoFechar(pronto, jarAtual);
+                    UmbraUpdater.pronto = true;
                     aviso = EnumChatFormatting.DARK_PURPLE + "[UMBRA] " + EnumChatFormatting.GREEN
                             + "Nova versao baixada (build " + remota + ")! "
                             + EnumChatFormatting.GRAY + "Feche e abra o jogo para atualizar.";
@@ -83,6 +92,7 @@ public final class UmbraUpdater {
         try (InputStreamReader r = new InputStreamReader(c.getInputStream(), "UTF-8")) {
             JsonObject o = new JsonParser().parse(r).getAsJsonObject();
             String tag = o.get("tag_name").getAsString(); // ex.: build-42
+            if (o.has("html_url")) link = o.get("html_url").getAsString();
             return Integer.parseInt(tag.replaceAll("[^0-9]", ""));
         }
     }
