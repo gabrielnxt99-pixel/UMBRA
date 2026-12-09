@@ -24,18 +24,24 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public final class UmbraCosmetics {
 
-    public static final String AURA = "aura", WINGS = "wings", PET = "pet", GLOVES = "gloves";
-    public static final String[] CATEGORIAS = {AURA, WINGS, PET, GLOVES};
+    public static final String AURA = "aura", WINGS = "wings", PET = "pet", GLOVES = "gloves", HAT = "hat", ACC = "acc";
+    public static final String[] CATEGORIAS = {WINGS, HAT, ACC, AURA, GLOVES, PET};
 
     /** Estilos de cada categoria (id -> nome na tela). */
     public static final Map<String, String[][]> ESTILOS = new LinkedHashMap<String, String[][]>();
     static {
-        ESTILOS.put(AURA, new String[][]{{"halo", "Halo"}, {"orbs", "Orbs"}, {"full", "Full"}});
-        ESTILOS.put(WINGS, new String[][]{{"galaxy", "Galaxy"}, {"crystal", "Crystal"}, {"prism", "Rainbow"},
-                {"chains", "Chains"}, {"seraph", "Seraph"}, {"dragon", "Dragon"}, {"angel", "Angel"}, {"demon", "Demon"}});
-        ESTILOS.put(PET, new String[][]{{"dragon1", "1 Dragon"}, {"dragon2", "2 Dragons"}, {"dragon3", "3 Dragons"}});
-        ESTILOS.put(GLOVES, new String[][]{{"frost", "Frost"}, {"blaze", "Blaze"}, {"void", "Void"},
-                {"toxic", "Toxic"}, {"storm", "Storm"}, {"voxel", "Voxel"}, {"classic", "Classic"}, {"boxing", "Boxing"}});
+        ESTILOS.put(WINGS, new String[][]{{"galaxy", "Galaxy Wings"}, {"crystal", "Crystal Wings"}, {"prism", "Rainbow Wings"},
+                {"chains", "Chained Wings"}, {"seraph", "Seraph Wings"}, {"dragon", "Dragon Wings"}, {"angel", "Angel Wings"}, {"demon", "Demon Wings"}});
+        ESTILOS.put(HAT, new String[][]{{"crown", "Crown"}, {"halo", "Angel Halo"}, {"horns", "Horns"},
+                {"tophat", "Top Hat"}, {"wizard", "Wizard Hat"}, {"ears", "Cat Ears"}});
+        ESTILOS.put(ACC, new String[][]{{"earmuffs", "Earmuffs"}, {"shades", "Shades"}, {"bandana", "Bandana"},
+                {"scarf", "Scarf"}, {"backpack", "Backpack"}});
+        ESTILOS.put(AURA, new String[][]{{"sparks", "Small Particles"}, {"halo", "Halo"}, {"orbs", "Orbs"},
+                {"spiral", "Spiral"}, {"full", "Halo + Orbs"}});
+        ESTILOS.put(GLOVES, new String[][]{{"flame", "Flame Hands"}, {"frost", "Frost Hands"}, {"void", "Void Hands"},
+                {"toxic", "Toxic Hands"}, {"storm", "Storm Hands"}, {"classic", "Gloves"}, {"boxing", "Boxing Gloves"}});
+        ESTILOS.put(PET, new String[][]{{"dragon1", "Mini Dragon"}, {"dragon2", "Dragon Duo"}, {"dragon3", "Dragon Trio"},
+                {"phoenix", "Phoenix"}, {"wisps", "Wisps"}});
     }
 
     /** Paleta de cores (id, nome, cor principal, cor de detalhe). */
@@ -213,11 +219,29 @@ public final class UmbraCosmetics {
         return o;
     }
 
+    /** Previa na tela de cosmeticos: troca temporariamente o que aparece em VOCE. null = normal */
+    public static volatile Map<String, String> previa = null;
+
+    public static Map<String, String> copiaMeus() {
+        return new java.util.HashMap<String, String>(meus);
+    }
+
+    public static String montarValor(String categoria, String estilo) {
+        return montar(categoria, estilo, corEscolhida(categoria));
+    }
+
     /** O que desenhar nesse jogador (respeita as opcoes de cosmeticos do FPS Boost). */
     public static String de(String nome, String categoria) {
         if (nome == null) return "";
         Minecraft mc = Minecraft.getMinecraft();
-        if (nome.equalsIgnoreCase(mc.getSession().getUsername())) return meu(categoria);
+        if (nome.equalsIgnoreCase(mc.getSession().getUsername())) {
+            Map<String, String> pv = previa;
+            if (pv != null) {
+                String v = pv.get(categoria);
+                return v == null ? "" : v;
+            }
+            return meu(categoria);
+        }
         if (!UmbraPerf.mostrarCosmeticosDe(nome)) return "";
         Map<String, String> m = OUTROS.get(nome.toLowerCase());
         if (m == null) return "";

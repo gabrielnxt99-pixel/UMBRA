@@ -61,6 +61,33 @@ public final class UmbraCapes {
     private static final Map<String, ResourceLocation> cache = new HashMap<String, ResourceLocation>();
     private static int tamanhoCache = -1;
 
+    private static Method mSelecionar, mNome;
+    private static java.lang.reflect.Field fNome;
+
+    /** lista de capas do UMBRA Client: {id, nome} */
+    public static java.util.List<String[]> lista() {
+        java.util.List<String[]> out = new java.util.ArrayList<String[]>();
+        if (!iniciar()) return out;
+        try {
+            if (fNome == null) fNome = Class.forName("com.umbra.cosmetics.CapeManager$Cape").getField("name");
+            for (Object c : (List<?>) mLista.invoke(manager)) {
+                out.add(new String[]{(String) fId.get(c), (String) fNome.get(c)});
+            }
+        } catch (Throwable ignored) {
+        }
+        return out;
+    }
+
+    /** escolhe a capa no UMBRA Client ("" = sem capa) */
+    public static void selecionar(String id) {
+        if (!iniciar()) return;
+        try {
+            if (mSelecionar == null) mSelecionar = manager.getClass().getMethod("select", String.class);
+            mSelecionar.invoke(manager, id == null ? "" : id);
+        } catch (Throwable ignored) {
+        }
+    }
+
     /** textura da capa com esse id, ou null se nao existir neste PC */
     public static ResourceLocation textura(String id) {
         if (id == null || id.isEmpty() || !iniciar()) return null;

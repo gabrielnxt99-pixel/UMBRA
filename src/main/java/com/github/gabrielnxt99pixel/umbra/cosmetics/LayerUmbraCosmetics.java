@@ -100,12 +100,16 @@ public class LayerUmbraCosmetics implements LayerRenderer<EntityLivingBase> {
         String asas = UmbraCosmetics.de(nome, UmbraCosmetics.WINGS);
         String pet = UmbraCosmetics.de(nome, UmbraCosmetics.PET);
         String luvas = UmbraCosmetics.de(nome, UmbraCosmetics.GLOVES);
-        if (aura.isEmpty() && asas.isEmpty() && pet.isEmpty() && luvas.isEmpty()) return;
+        String chapeu = UmbraCosmetics.de(nome, UmbraCosmetics.HAT);
+        String acess = UmbraCosmetics.de(nome, UmbraCosmetics.ACC);
+        if (aura.isEmpty() && asas.isEmpty() && pet.isEmpty() && luvas.isEmpty() && chapeu.isEmpty() && acess.isEmpty()) return;
 
         float t = ageInTicks;
         GlStateManager.pushMatrix();
         try {
             if (!luvas.isEmpty()) luvas(p, luvas, t);
+            if (!chapeu.isEmpty()) chapeu(chapeu, t);
+            if (!acess.isEmpty()) acessorio(acess, t);
             if (!asas.isEmpty()) asas(p, asas, t);
             if (!pet.isEmpty()) dragoes(p, pet, t, partialTicks);
             if (!aura.isEmpty()) aura(aura, t);
@@ -208,6 +212,8 @@ public class LayerUmbraCosmetics implements LayerRenderer<EntityLivingBase> {
         semTextura(true);
         GlStateManager.depthMask(false);
 
+        if (estilo.equals("sparks")) { particulas(corId, t); return; }
+        if (estilo.equals("spiral")) { espiral(corId, t); return; }
         boolean halo = estilo.equals("halo") || estilo.equals("full");
         boolean orbs = estilo.equals("orbs") || estilo.equals("full");
         float pulso = 0.75f + 0.25f * (float) Math.sin(t * 0.15);
@@ -439,6 +445,8 @@ public class LayerUmbraCosmetics implements LayerRenderer<EntityLivingBase> {
 
     private static void dragoes(AbstractClientPlayer p, String valor, float t, float partialTicks) {
         String estilo = UmbraCosmetics.estilo(valor), corId = UmbraCosmetics.corDe(valor);
+        if (estilo.equals("phoenix")) { fenix(corId, t); return; }
+        if (estilo.equals("wisps")) { wisps(corId, t); return; }
         int n = estilo.endsWith("3") ? 3 : estilo.endsWith("2") ? 2 : 1;
         World mundo = p.worldObj;
         if (mundo == null) return;
@@ -515,12 +523,13 @@ public class LayerUmbraCosmetics implements LayerRenderer<EntityLivingBase> {
         semTextura(false);
         GlStateManager.depthMask(true);
 
-        if (estilo.equals("classic") || estilo.equals("boxing")) {
+        if (estilo.equals("classic") || estilo.equals("boxing") || estilo.equals("voxel")) {
             braco(m.bipedRightArm, true, fino, boxe, cor, detalhe);
             braco(m.bipedLeftArm, false, fino, boxe, cor, detalhe);
         } else {
-            bracoVoxel(m.bipedRightArm, true, fino, estilo, corId, t);
-            bracoVoxel(m.bipedLeftArm, false, fino, estilo, corId, t);
+            if (estilo.equals("blaze")) estilo = "flame";
+            maoEfeito(m.bipedRightArm, true, fino, estilo, corId, t);
+            maoEfeito(m.bipedLeftArm, false, fino, estilo, corId, t);
         }
     }
 
@@ -697,5 +706,362 @@ public class LayerUmbraCosmetics implements LayerRenderer<EntityLivingBase> {
         v(w, bx, by, bz, cor, a);
         v(w, cx, cy, cz, cor, a);
         v(w, dx, dy, dz, cor, a);
+    }
+
+    // =====================================================================
+    // MAOS (efeitos de chamas em volta da mao, estilo "flame hands")
+    // =====================================================================
+
+    /** cubinhos que abracam a mao: {x, y, z, tamanho, fase} em pixels do braco */
+    private static final Map<String, float[][]> CASCA = new HashMap<String, float[][]>();
+
+    private static float[][] casca(boolean direito, boolean fino) {
+        String k = direito + "" + fino;
+        float[][] c = CASCA.get(k);
+        if (c != null) return c;
+        java.util.Random r = new java.util.Random(direito ? 11 : 23);
+        float x0 = direito ? (fino ? -2f : -3f) : -1f, x1 = x0 + (fino ? 3f : 4f);
+        c = new float[26][];
+        for (int i = 0; i < c.length; i++) {
+            float y = 7.2f + r.nextFloat() * 3.6f;
+            int lado = r.nextInt(5);
+            float x, z;
+            if (lado == 0) { x = x0 - 0.5f; z = -2.3f + r.nextFloat() * 4.6f; }
+            else if (lado == 1) { x = x1 + 0.5f; z = -2.3f + r.nextFloat() * 4.6f; }
+            else if (lado == 2) { z = -2.5f; x = x0 + r.nextFloat() * (x1 - x0); }
+            else if (lado == 3) { z = 2.5f; x = x0 + r.nextFloat() * (x1 - x0); }
+            else { y = 10.6f + r.nextFloat() * 0.4f; x = x0 + r.nextFloat() * (x1 - x0); z = -2f + r.nextFloat() * 4f; }
+            c[i] = new float[]{x, y, z, 0.8f + r.nextFloat() * 0.7f, r.nextFloat() * 6.28f};
+        }
+        CASCA.put(k, c);
+        return c;
+    }
+
+    private static void cubo(float cx, float cy, float cz, float tam, int cor, float a) {
+        float s = 0.0625f, h = tam / 2f;
+        caixa((cx - h) * s, (cy - h) * s, (cz - h) * s, (cx + h) * s, (cy + h) * s, (cz + h) * s, cor, a);
+    }
+
+    private static void maoEfeito(ModelRenderer arm, boolean direito, boolean fino, String estilo, String corId, float t) {
+        int base, claro, escuro;
+        if (estilo.equals("frost")) { base = 0x7FE8F2; claro = 0xE6FCFF; escuro = 0x2BA6C9; }
+        else if (estilo.equals("void")) { base = 0x2A1A45; claro = 0x8A5CD6; escuro = 0x07050C; }
+        else if (estilo.equals("toxic")) { base = 0x5BE35B; claro = 0xC8FF9E; escuro = 0x1F7A1F; }
+        else if (estilo.equals("storm")) { base = 0x9FD8FF; claro = 0xFFFFFF; escuro = 0x3C7CE0; }
+        else { base = UmbraCosmetics.principal(corId, t); claro = clarear(base, 0.55f); escuro = escurecer(base, 0.45f); }
+
+        GlStateManager.pushMatrix();
+        arm.postRender(0.0625f);
+        semTextura(false);
+        GlStateManager.depthMask(false);
+        float cx = direito ? (fino ? -0.5f : -1f) : (fino ? 0.5f : 1f);
+
+        // 1) "casca" de cubinhos piscando em volta da mao
+        float[][] c = casca(direito, fino);
+        for (int i = 0; i < c.length; i++) {
+            float pisca = 0.75f + 0.35f * (float) Math.sin(t * 0.35f + c[i][4]);
+            int cor = i % 3 == 0 ? claro : (i % 3 == 1 ? base : escuro);
+            cubo(c[i][0], c[i][1], c[i][2], c[i][3] * pisca, cor, 0.85f);
+        }
+
+        // 2) movimento de cada tipo
+        boolean sobe = estilo.equals("flame") || estilo.equals("void");
+        if (sobe) GlStateManager.blendFunc(GL11.GL_SRC_ALPHA, estilo.equals("void") ? GL11.GL_ONE_MINUS_SRC_ALPHA : GL11.GL_ONE);
+        int n = 14;
+        for (int i = 0; i < n; i++) {
+            float fase = ((t * 0.04f) + i / (float) n + (direito ? 0 : 0.37f)) % 1f;
+            float ang = i * 2.39f + (direito ? 0 : 1.1f);
+            float raio = 1.8f + 1.4f * (float) Math.sin(i * 1.7f);
+            float x = cx + (float) Math.cos(ang) * raio, z = (float) Math.sin(ang) * raio;
+            float y, tam, a;
+            int cor;
+            if (sobe) {             // chamas / fumaca subindo (em direcao ao ombro)
+                y = 10.5f - fase * 8f; tam = 1.3f * (1f - fase); a = 1f - fase;
+                cor = misturar(claro, escuro, fase);
+                x += (float) Math.sin(t * 0.2f + i) * 0.4f;
+            } else if (estilo.equals("toxic")) {   // gotas caindo
+                y = 11f + fase * 8f; tam = 0.8f * (1f - fase * 0.5f); a = 1f - fase; cor = i % 2 == 0 ? base : claro;
+            } else if (estilo.equals("frost")) {   // flocos girando devagar
+                float g = t * 0.03f + i * 0.45f;
+                x = cx + (float) Math.cos(g) * 4f; z = (float) Math.sin(g) * 4f;
+                y = 6.5f + 5f * (float) Math.sin(i * 1.3f + t * 0.02f) * 0.5f + 2.5f;
+                tam = 0.5f; a = 0.9f; cor = i % 2 == 0 ? claro : base;
+            } else {                                // storm: faiscas
+                java.util.Random r = new java.util.Random((long) (t * 0.6f) * 97 + i + (direito ? 0 : 500));
+                if (r.nextFloat() > 0.55f) continue;
+                x = cx + (r.nextFloat() - 0.5f) * 8f; z = (r.nextFloat() - 0.5f) * 8f; y = 6f + r.nextFloat() * 7f;
+                tam = 0.4f + r.nextFloat() * 0.4f; a = 1f; cor = r.nextBoolean() ? claro : base;
+            }
+            cubo(x, y, z, tam, cor, a);
+        }
+        GlStateManager.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
+        GlStateManager.depthMask(true);
+        GlStateManager.popMatrix();
+    }
+
+    // =====================================================================
+    // CHAPEUS (espaco da cabeca: x -4..4, y -8..0 (negativo = para cima), frente em z = -4)
+    // =====================================================================
+
+    private void chapeu(String valor, float t) {
+        String estilo = UmbraCosmetics.estilo(valor), corId = UmbraCosmetics.corDe(valor);
+        int cor = UmbraCosmetics.principal(corId, t), det = UmbraCosmetics.detalhe(corId, t);
+        GlStateManager.pushMatrix();
+        render.getMainModel().bipedHead.postRender(0.0625f);
+        semTextura(false);
+        GlStateManager.depthMask(true);
+        float s = 0.0625f;
+
+        if (estilo.equals("crown")) {
+            int ouro = 0xFFC83D, ouroE = 0xC8901A;
+            float y0 = -9.6f, y1 = -8f, e = 4.3f, g = 0.7f;
+            caixa(-e * s, y0 * s, -e * s, e * s, y1 * s, (-e + g) * s, ouro);
+            caixa(-e * s, y0 * s, (e - g) * s, e * s, y1 * s, e * s, ouro);
+            caixa(-e * s, y0 * s, -e * s, (-e + g) * s, y1 * s, e * s, ouroE);
+            caixa((e - g) * s, y0 * s, -e * s, e * s, y1 * s, e * s, ouroE);
+            float[][] pontas = {{-e, -e}, {0, -e}, {e, -e}, {-e, 0}, {e, 0}, {-e, e}, {0, e}, {e, e}};
+            for (float[] pt : pontas) cubo(pt[0] * 0.92f, y0 - 0.7f, pt[1] * 0.92f, 1.1f, ouro, 1f);
+            // joias na cor escolhida, brilhando
+            float[][] joias = {{0, -e - 0.05f}, {-e - 0.05f, 0}, {e + 0.05f, 0}, {0, e + 0.05f}};
+            for (float[] j : joias) cubo(j[0], -8.8f, j[1], 1.0f, cor, 1f);
+            GlStateManager.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE);
+            GlStateManager.depthMask(false);
+            float br = 0.4f + 0.3f * (float) Math.sin(t * 0.15f);
+            for (float[] j : joias) cubo(j[0], -8.8f, j[1], 1.6f, cor, br);
+        } else if (estilo.equals("halo")) {
+            semTextura(true);
+            GlStateManager.depthMask(false);
+            float y = (-11f + 0.4f * (float) Math.sin(t * 0.08f)) * s;
+            float br = 0.75f + 0.25f * (float) Math.sin(t * 0.12f);
+            anel(y, 0.17, 0.215, cor, 0.2f, br, 40);
+            anel(y, 0.215, 0.26, cor, br, 0.2f, 40);
+            anel(y, 0.13, 0.17, cor, 0f, 0.35f * br, 40);
+            anel(y, 0.26, 0.31, cor, 0.35f * br, 0f, 40);
+        } else if (estilo.equals("horns")) {
+            for (int lado = -1; lado <= 1; lado += 2) {
+                for (int i = 0; i < 6; i++) {
+                    float f = i / 5f;
+                    float x = lado * (2.6f + i * 0.55f), y = -8.2f - i * 1.05f + i * i * 0.06f, z = -0.5f + i * 0.35f;
+                    float tam = 1.9f - i * 0.25f;
+                    cubo(x, y, z, tam, misturar(det, cor, f), 1f);
+                }
+            }
+        } else if (estilo.equals("tophat")) {
+            int preto = 0x18181E, preto2 = 0x24242C;
+            caixa(-5.2f * s, -8.7f * s, -5.2f * s, 5.2f * s, -8f * s, 5.2f * s, preto2);
+            caixa(-3.6f * s, -15f * s, -3.6f * s, 3.6f * s, -8.7f * s, 3.6f * s, preto);
+            caixa(-3.7f * s, -10.2f * s, -3.7f * s, 3.7f * s, -8.7f * s, 3.7f * s, cor);
+        } else if (estilo.equals("wizard")) {
+            caixa(-6f * s, -8.6f * s, -6f * s, 6f * s, -8f * s, 6f * s, det);
+            for (int i = 0; i < 8; i++) {
+                float tam = 8.4f - i * 1.05f, cxx = i * i * 0.07f;
+                float y0 = -8.6f - (i + 1) * 1.25f, y1 = -8.6f - i * 1.25f;
+                caixa((cxx - tam / 2) * s, y0 * s, (-tam / 2) * s, (cxx + tam / 2) * s, y1 * s, (tam / 2) * s,
+                        i % 3 == 1 ? escurecer(cor, 0.12f) : cor);
+            }
+            GlStateManager.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE);
+            GlStateManager.depthMask(false);
+            float[][] est = {{-2.5f, -10.5f, -3.6f}, {1.8f, -12.5f, -2.6f}, {-1f, -14.5f, -1.9f}, {2.8f, -10f, 2f}};
+            for (int i = 0; i < est.length; i++) {
+                float br = 0.5f + 0.5f * (float) Math.sin(t * 0.2f + i * 1.9f);
+                cubo(est[i][0], est[i][1], est[i][2], 0.7f, 0xFFF3B0, br);
+            }
+        } else if (estilo.equals("ears")) {
+            for (int lado = -1; lado <= 1; lado += 2) {
+                float mexe = (float) Math.sin(t * 0.1f + lado) * 0.25f;
+                cubo(lado * 2.6f, -8.8f, 0f, 3.0f, cor, 1f);
+                cubo(lado * 2.6f + mexe, -10.4f, 0f, 2.0f, cor, 1f);
+                cubo(lado * 2.6f + mexe * 1.5f, -11.6f, 0f, 1.0f, cor, 1f);
+                cubo(lado * 2.6f, -9.3f, -1.05f, 1.4f, 0xFF9BC8, 1f);
+            }
+        }
+        GlStateManager.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
+        GlStateManager.depthMask(true);
+        GlStateManager.popMatrix();
+    }
+
+    // =====================================================================
+    // ACESSORIOS
+    // =====================================================================
+
+    private void acessorio(String valor, float t) {
+        String estilo = UmbraCosmetics.estilo(valor), corId = UmbraCosmetics.corDe(valor);
+        int cor = UmbraCosmetics.principal(corId, t), det = UmbraCosmetics.detalhe(corId, t);
+        ModelPlayer m = render.getMainModel();
+        float s = 0.0625f;
+        GlStateManager.pushMatrix();
+        boolean naCabeca = estilo.equals("earmuffs") || estilo.equals("shades") || estilo.equals("bandana");
+        if (naCabeca) m.bipedHead.postRender(0.0625f);
+        else m.bipedBody.postRender(0.0625f);
+        semTextura(false);
+        GlStateManager.depthMask(true);
+
+        if (estilo.equals("earmuffs")) {
+            caixa(-4.7f * s, -9f * s, -0.6f * s, 4.7f * s, -8.3f * s, 0.6f * s, det);
+            for (int lado = -1; lado <= 1; lado += 2) {
+                float xa = lado < 0 ? -4.9f : 4.3f;
+                caixa(xa * s, -8.6f * s, -0.6f * s, (xa + 0.6f) * s, -5.8f * s, 0.6f * s, det);
+                float x0 = lado < 0 ? -6.2f : 4.2f;
+                caixa(x0 * s, -6.4f * s, -2.2f * s, (x0 + 2f) * s, -1.8f * s, 2.2f * s, cor);
+                // pelinhos
+                for (int i = 0; i < 6; i++) {
+                    float y = -6.2f + (i % 3) * 1.6f, z = -1.8f + (i / 3) * 3.4f;
+                    cubo(lado < 0 ? -6.3f : 6.3f, y, z, 0.8f, clarear(cor, 0.25f), 1f);
+                }
+            }
+        } else if (estilo.equals("shades")) {
+            int lente = 0x111116;
+            caixa(-3.8f * s, -5.2f * s, -4.7f * s, -0.4f * s, -3.2f * s, -4.2f * s, lente);
+            caixa(0.4f * s, -5.2f * s, -4.7f * s, 3.8f * s, -3.2f * s, -4.2f * s, lente);
+            caixa(-0.4f * s, -4.9f * s, -4.6f * s, 0.4f * s, -4.4f * s, -4.2f * s, cor);
+            caixa(-4.4f * s, -5.2f * s, -4.6f * s, -3.8f * s, -4.6f * s, 0f, cor);
+            caixa(3.8f * s, -5.2f * s, -4.6f * s, 4.4f * s, -4.6f * s, 0f, cor);
+            caixa(-3.8f * s, -5.4f * s, -4.75f * s, 3.8f * s, -5.1f * s, -4.2f * s, cor);
+            // brilho passando nas lentes
+            float f = (t * 0.02f) % 1f;
+            if (f < 0.35f) {
+                GlStateManager.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE);
+                float x = -3.5f + f / 0.35f * 7f;
+                caixa((x - 0.25f) * s, -5.1f * s, -4.8f * s, (x + 0.25f) * s, -3.3f * s, -4.72f * s, 0xFFFFFF, 0.5f);
+            }
+        } else if (estilo.equals("bandana")) {
+            float e = 4.35f;
+            caixa(-e * s, -3.8f * s, -e * s, e * s, 0.2f * s, e * s, cor);
+            for (int i = 0; i < 4; i++) cubo(-3f + i * 2f, -2f + (i % 2), -e - 0.05f, 0.6f, 0xFFFFFF, 1f);
+            float bal = (float) Math.sin(t * 0.15f) * 0.3f;
+            caixa(-0.8f * s, -2f * s, e * s, 0.8f * s, 1f * s, (e + 0.6f) * s, det);
+            cubo(-0.6f + bal, 2.2f, e + 0.4f, 1.2f, cor, 1f);
+            cubo(0.7f - bal, 2.4f, e + 0.4f, 1.2f, cor, 1f);
+        } else if (estilo.equals("scarf")) {
+            caixa(-4.6f * s, -0.4f * s, -2.6f * s, 4.6f * s, 1.8f * s, 2.6f * s, cor);
+            for (int i = 0; i < 5; i++) {
+                float bal = (float) Math.sin(t * 0.12f + i * 0.6f) * 0.25f * i;
+                caixa((-3.4f + bal) * s, (1.8f + i * 1.2f) * s, -3.1f * s, (-1.4f + bal) * s, (3f + i * 1.2f) * s, -2.6f * s,
+                        i % 2 == 0 ? cor : det);
+            }
+        } else if (estilo.equals("backpack")) {
+            caixa(-3.6f * s, 1f * s, 2f * s, 3.6f * s, 9.5f * s, 5.2f * s, cor);
+            caixa(-2.6f * s, 5.4f * s, 5.2f * s, 2.6f * s, 8.6f * s, 5.9f * s, det);
+            caixa(-0.5f * s, 5f * s, 5.9f * s, 0.5f * s, 5.6f * s, 6.1f * s, 0xD8D8D8);
+            caixa(-3.8f * s, 0.6f * s, 1.6f * s, 3.8f * s, 1.6f * s, 5.4f * s, det);
+            for (int lado = -1; lado <= 1; lado += 2) {
+                float x0 = lado < 0 ? -3f : 1.8f;
+                caixa(x0 * s, -0.2f * s, -2.35f * s, (x0 + 1.2f) * s, 8f * s, -2.05f * s, det);
+                caixa(x0 * s, -0.4f * s, -2.35f * s, (x0 + 1.2f) * s, 0.3f * s, 2.2f * s, det);
+            }
+        }
+        GlStateManager.blendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
+        GlStateManager.depthMask(true);
+        GlStateManager.popMatrix();
+    }
+
+    // =====================================================================
+    // AURAS NOVAS
+    // =====================================================================
+
+    /** "Small Particles": cubinhos flutuando em volta do corpo */
+    private static void particulas(String corId, float t) {
+        int cor = UmbraCosmetics.principal(corId, t);
+        semTextura(true);
+        GlStateManager.depthMask(false);
+        for (int i = 0; i < 30; i++) {
+            float fase = ((t * 0.006f) + i * 0.618f) % 1f;
+            double ang = i * 2.399 + t * 0.004 * (i % 2 == 0 ? 1 : -1);
+            double raio = 0.45 + 0.4 * ((i * 37) % 10) / 10.0;
+            double x = Math.cos(ang) * raio, z = Math.sin(ang) * raio;
+            double y = PES + 0.1 - fase * 2.3;
+            float a = (float) Math.sin(Math.PI * fase) * 0.9f;
+            float tam = 0.035f + 0.02f * (i % 3);
+            int c = i % 4 == 0 ? clarear(cor, 0.5f) : cor;
+            caixa((float) (x - tam), (float) (y - tam), (float) (z - tam), (float) (x + tam), (float) (y + tam), (float) (z + tam), c, a);
+        }
+    }
+
+    /** "Spiral": duas fitas de luz subindo em espiral */
+    private static void espiral(String corId, float t) {
+        int cor = UmbraCosmetics.principal(corId, t);
+        semTextura(true);
+        GlStateManager.depthMask(false);
+        for (int fita = 0; fita < 2; fita++) {
+            for (int i = 0; i < 46; i++) {
+                float f = i / 45f;
+                double y = PES - f * 2.1;
+                double ang = f * 9.5 + t * 0.09 + fita * Math.PI;
+                double raio = 0.62 - f * 0.12;
+                float a = (float) Math.sin(Math.PI * f) * 0.85f;
+                cristal(Math.cos(ang) * raio, y, Math.sin(ang) * raio, 0.035 + 0.02 * Math.sin(f * 12 + t * 0.2),
+                        fita == 0 ? cor : clarear(cor, 0.45f), a);
+            }
+        }
+    }
+
+    // =====================================================================
+    // PETS NOVOS
+    // =====================================================================
+
+    /** Fenix: passaro de fogo voando em volta, com asas batendo e rastro de chamas */
+    private static void fenix(String corId, float t) {
+        int cor = "umbra".equals(corId) ? 0xFF7A10 : UmbraCosmetics.principal(corId, t);
+        int claro = clarear(cor, 0.5f), escuro = escurecer(cor, 0.35f);
+        double fase = t * 2.2, rad = Math.toRadians(fase), raio = 1.3;
+        double x = Math.cos(rad) * raio, z = Math.sin(rad) * raio, y = -0.35 + 0.15 * Math.sin(t * 0.1);
+
+        // rastro
+        semTextura(true);
+        GlStateManager.depthMask(false);
+        for (int r = 1; r < 14; r++) {
+            double f2 = Math.toRadians((t - r * 0.9) * 2.2);
+            double yy = -0.35 + 0.15 * Math.sin((t - r * 0.9) * 0.1);
+            float a = 0.7f * (1f - r / 14f);
+            cristal(Math.cos(f2) * raio, yy + 0.02 * r, Math.sin(f2) * raio, 0.06 * (1f - r / 16f), misturar(claro, escuro, r / 14f), a);
+        }
+
+        GlStateManager.pushMatrix();
+        GlStateManager.translate(x, y, z);
+        GlStateManager.rotate((float) (180.0 - fase), 0f, 1f, 0f);
+        semTextura(false);
+        GlStateManager.depthMask(true);
+        float s = 0.03f;
+        caixa(-1.5f * s, -1.5f * s, -3f * s, 1.5f * s, 1.5f * s, 3f * s, cor);          // corpo
+        caixa(-1.1f * s, -3f * s, -5.2f * s, 1.1f * s, -0.6f * s, -2.8f * s, claro);   // cabeca
+        caixa(-0.4f * s, -2f * s, -6.4f * s, 0.4f * s, -1.4f * s, -5.2f * s, 0xFFD34A); // bico
+        caixa(-1f * s, -0.5f * s, 3f * s, 1f * s, 0.5f * s, 7f * s, escuro);            // cauda
+        float bate = (float) Math.sin(t * 0.45f) * 40f;
+        for (int lado = -1; lado <= 1; lado += 2) {
+            GlStateManager.pushMatrix();
+            GlStateManager.scale(lado, 1f, 1f);
+            GlStateManager.translate(1.5f * s, -1f * s, 0f);
+            GlStateManager.rotate(bate, 0f, 0f, 1f);
+            caixa(0f, -0.3f * s, -2f * s, 6f * s, 0.3f * s, 2f * s, cor);
+            caixa(6f * s, -0.25f * s, -1.5f * s, 10f * s, 0.25f * s, 1.5f * s, claro);
+            GlStateManager.popMatrix();
+        }
+        semTextura(true);
+        GlStateManager.depthMask(false);
+        caixa(-2.2f * s, -2.2f * s, -4f * s, 2.2f * s, 2.2f * s, 4f * s, claro, 0.25f); // brilho
+        GlStateManager.popMatrix();
+    }
+
+    /** Wisps: tres espiritos de luz flutuando perto da cabeca */
+    private static void wisps(String corId, float t) {
+        int cor = UmbraCosmetics.principal(corId, t);
+        semTextura(true);
+        GlStateManager.depthMask(false);
+        for (int i = 0; i < 3; i++) {
+            for (int r = 0; r < 10; r++) {
+                float tt = t - r * 0.8f;
+                double ang = tt * 0.05 + i * 2.094;
+                double x = Math.cos(ang) * 0.85, z = Math.sin(ang) * 0.85;
+                double y = -0.55 + 0.25 * Math.sin(tt * 0.07 + i * 1.7);
+                if (r == 0) {
+                    cristal(x, y, z, 0.13, cor, 0.25f);
+                    cristal(x, y, z, 0.07, clarear(cor, 0.5f), 0.9f);
+                    cristal(x, y, z, 0.035, 0xFFFFFF, 1f);
+                } else {
+                    float a = 0.55f * (1f - r / 10f);
+                    cristal(x, y, z, 0.045 * (1f - r / 12f), cor, a);
+                }
+            }
+        }
     }
 }
