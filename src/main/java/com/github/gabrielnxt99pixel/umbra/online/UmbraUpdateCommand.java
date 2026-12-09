@@ -14,9 +14,8 @@ public class UmbraUpdateCommand extends CommandBase {
 
     @Override
     public void processCommand(ICommandSender sender, String[] args) {
-        if (UmbraUpdater.novaBuild <= 0) {
-            sender.addChatMessage(new ChatComponentText(EnumChatFormatting.DARK_PURPLE + "[UMBRA] "
-                    + EnumChatFormatting.GRAY + "Voce ja esta na versao mais nova."));
+        if (UmbraUpdater.novaBuild <= 0 || (args.length > 0 && args[0].equalsIgnoreCase("check"))) {
+            UmbraUpdater.verificar(true); // o resultado aparece no chat
             return;
         }
         sender.addChatMessage(new ChatComponentText(EnumChatFormatting.DARK_PURPLE + "[UMBRA] "

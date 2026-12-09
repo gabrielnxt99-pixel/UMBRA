@@ -31,7 +31,7 @@ public class UmbraMod {
         UmbraOnline.conectar(mc.getSession().getUsername());
 
         ModContainer eu = Loader.instance().activeModContainer();
-        UmbraUpdater.verificar(eu != null ? eu.getSource() : null, mc.mcDataDir);
+        UmbraUpdater.iniciar(eu != null ? eu.getSource() : null, mc.mcDataDir);
     }
 
     @SubscribeEvent
@@ -42,6 +42,8 @@ public class UmbraMod {
         if (++ticks % 20 == 0) {
             // a cada 1 segundo: se voce trocou de capa no menu, avisa os outros
             UmbraOnline.atualizarMinhaCapa();
+            // e de 5 em 5 minutos confere se saiu versao nova
+            UmbraUpdater.talvezVerificar();
         }
 
     }

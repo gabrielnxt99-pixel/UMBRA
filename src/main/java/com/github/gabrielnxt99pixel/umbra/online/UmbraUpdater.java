@@ -2,7 +2,7 @@ package com.github.gabrielnxt99pixel.umbra.online;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import net.minecraft.util.EnumChatFormatting;
+import net.minecraft.client.Minecraft;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -15,8 +15,9 @@ import java.util.Properties;
 
 /**
  * Atualizacao automatica do UMBRA.
- * Ao abrir o jogo, confere no GitHub se existe build mais nova. Se existir, baixa
- * e troca o jar da pasta mods quando o jogo for fechado.
+ * Confere no GitHub ao abrir o jogo, a cada 5 minutos, ao voltar ao menu principal
+ * e quando o jogador clica em "Verificar atualizacao" (ou usa /umbraupdate).
+ * Se tiver build nova, baixa e troca o jar da pasta mods quando o jogo for fechado.
  */
 public final class UmbraUpdater {
 
@@ -24,8 +25,8 @@ public final class UmbraUpdater {
     private static final String API = "https://api.github.com/repos/" + REPO + "/releases/latest";
     private static final String DOWNLOAD = "https://github.com/" + REPO + "/releases/latest/download/UMBRA-Client.jar";
 
-    /** Mensagem para mostrar no chat assim que o jogador entrar num mundo. */
-    public static volatile String aviso = null;
+    public static final long INTERVALO = 5 * 60 * 1000L; // 5 minutos
+    private static final long MINIMO_ENTRE_CHECAGENS = 30 * 1000L;
 
     /** Build nova encontrada no GitHub (0 = nenhuma). */
     public static volatile int novaBuild = 0;
@@ -33,25 +34,15 @@ public final class UmbraUpdater {
     public static volatile String link = "https://github.com/" + REPO + "/releases/latest";
     /** true quando o jar novo ja foi baixado e sera instalado ao fechar o jogo. */
     public static volatile boolean pronto = false;
-    /** o jogador pediu para atualizar: fecha o jogo assim que terminar de baixar */
+    /** Resultado da ultima verificacao feita pelo botao (para mostrar na tela). */
+    public static volatile String status = null;
+    public static volatile long statusAte = 0;
+
+    private static volatile boolean verificando = false;
     private static volatile boolean fecharQuandoPronto = false;
-
-    /** Botao "Atualizar agora": fecha o Minecraft; o jar novo e instalado logo em seguida. */
-    public static void atualizarAgora() {
-        if (novaBuild <= 0) return;
-        if (pronto) {
-            fecharJogo();
-        } else {
-            fecharQuandoPronto = true; // ainda baixando: fecha sozinho quando terminar
-        }
-    }
-
-    private static void fecharJogo() {
-        final net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getMinecraft();
-        mc.addScheduledTask(new Runnable() {
-            @Override public void run() { mc.shutdown(); }
-        });
-    }
+    private static volatile long ultimaChecagem = 0;
+    private static boolean trocaRegistrada = false;
+    private static File jarAtual, pastaJogo;
 
     private UmbraUpdater() {}
 
@@ -66,41 +57,103 @@ public final class UmbraUpdater {
         }
     }
 
-    /** jarAtual = o UMBRA-Client.jar que esta na pasta mods; pastaJogo = .minecraft */
-    public static void verificar(final File jarAtual, final File pastaJogo) {
-        if (jarAtual == null || !jarAtual.isFile() || !jarAtual.getName().toLowerCase().endsWith(".jar")) return;
-        final int minha = minhaBuild();
-        if (minha <= 0) return;
+    /** Chamado ao abrir o jogo. jar = UMBRA-Client.jar da pasta mods; pasta = .minecraft */
+    public static void iniciar(File jar, File pasta) {
+        if (jar == null || !jar.isFile() || !jar.getName().toLowerCase().endsWith(".jar")) return;
+        if (minhaBuild() <= 0) return;
+        jarAtual = jar;
+        pastaJogo = pasta;
+        verificar(false);
+    }
+
+    public static boolean ativo() {
+        return jarAtual != null;
+    }
+
+    /** Chamado a cada tick: confere de 5 em 5 minutos. */
+    public static void talvezVerificar() {
+        if (ativo() && System.currentTimeMillis() - ultimaChecagem >= INTERVALO) verificar(false);
+    }
+
+    /** Ao voltar ao menu principal: confere se faz mais de 30 s da ultima vez. */
+    public static void aoVoltarMenu() {
+        if (ativo() && System.currentTimeMillis() - ultimaChecagem >= MINIMO_ENTRE_CHECAGENS) verificar(false);
+    }
+
+    /** Botao "Verificar atualizacao" / comando: confere agora e mostra o resultado. */
+    public static void verificar(final boolean manual) {
+        if (!ativo()) {
+            if (manual) mostrarStatus("Atualizacao automatica indisponivel nesta instalacao.");
+            return;
+        }
+        if (verificando) {
+            if (manual) mostrarStatus("Ja estou verificando...");
+            return;
+        }
+        verificando = true;
+        ultimaChecagem = System.currentTimeMillis();
+        if (manual) mostrarStatus("Verificando atualizacao...");
 
         Thread t = new Thread(new Runnable() {
             @Override public void run() {
                 try {
+                    int minha = minhaBuild();
                     int remota = buildRemota();
-                    if (remota <= minha) return;
+                    if (remota <= minha) {
+                        if (manual) mostrarStatus("Voce ja esta na versao mais nova (build " + minha + ").");
+                        return;
+                    }
+                    if (remota == novaBuild && pronto) {
+                        if (manual) mostrarStatus("Build " + remota + " ja baixada. Clique em Atualizar agora.");
+                        return;
+                    }
                     novaBuild = remota;
+                    pronto = false;
+                    if (manual) mostrarStatus("Build " + remota + " encontrada! Baixando...");
 
                     File pasta = new File(pastaJogo, "umbra-update");
                     pasta.mkdirs();
                     File parcial = new File(pasta, "UMBRA-Client.jar.part");
-                    File pronto = new File(pasta, "UMBRA-Client.jar");
+                    File novo = new File(pasta, "UMBRA-Client.jar");
                     baixar(DOWNLOAD, parcial);
                     if (parcial.length() < 100000) { parcial.delete(); return; }
-                    pronto.delete();
-                    if (!parcial.renameTo(pronto)) return;
+                    novo.delete();
+                    if (!parcial.renameTo(novo)) return;
 
-                    trocarAoFechar(pronto, jarAtual);
-                    UmbraUpdater.pronto = true;
+                    registrarTroca(novo, jarAtual);
+                    pronto = true;
                     if (fecharQuandoPronto) fecharJogo();
-                    aviso = EnumChatFormatting.DARK_PURPLE + "[UMBRA] " + EnumChatFormatting.GREEN
-                            + "Nova versao baixada (build " + remota + ")! "
-                            + EnumChatFormatting.GRAY + "Feche e abra o jogo para atualizar.";
-                } catch (Exception ignored) {
-                    // sem internet ou GitHub fora: tenta de novo na proxima vez que abrir o jogo
+                } catch (Exception e) {
+                    if (manual) mostrarStatus("Nao consegui verificar agora (sem internet?). Tente de novo.");
+                } finally {
+                    verificando = false;
                 }
             }
         }, "UMBRA-Updater");
         t.setDaemon(true);
         t.start();
+    }
+
+    private static void mostrarStatus(String s) {
+        status = s;
+        statusAte = System.currentTimeMillis() + 6000;
+    }
+
+    /** Botao "Atualizar agora": fecha o Minecraft; o jar novo e instalado logo em seguida. */
+    public static void atualizarAgora() {
+        if (novaBuild <= 0) return;
+        if (pronto) {
+            fecharJogo();
+        } else {
+            fecharQuandoPronto = true; // ainda baixando: fecha sozinho quando terminar
+        }
+    }
+
+    private static void fecharJogo() {
+        final Minecraft mc = Minecraft.getMinecraft();
+        mc.addScheduledTask(new Runnable() {
+            @Override public void run() { mc.shutdown(); }
+        });
     }
 
     private static int buildRemota() throws Exception {
@@ -131,9 +184,12 @@ public final class UmbraUpdater {
     }
 
     /** O Windows nao deixa trocar o jar com o jogo aberto, entao a troca e feita logo depois de fechar. */
-    private static void trocarAoFechar(final File novo, final File atual) {
+    private static synchronized void registrarTroca(final File novo, final File atual) {
+        if (trocaRegistrada) return; // o arquivo baixado e sempre o mesmo; basta registrar uma vez
+        trocaRegistrada = true;
         Runtime.getRuntime().addShutdownHook(new Thread(new Runnable() {
             @Override public void run() {
+                if (!novo.isFile()) return;
                 try {
                     String os = System.getProperty("os.name", "").toLowerCase();
                     if (os.contains("win")) {
