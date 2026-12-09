@@ -69,7 +69,7 @@ public final class UmbraCosmeticsPanel {
     private static String selecionado = null;
     private static String busca = "";
     private static boolean buscaAtiva = false;
-    private static float scroll = 0, scrollMax = 0, giro = 200f, ultimoX;
+    private static float scroll = 0, scrollMax = 0, giro = 0f, ultimoX;
     private static boolean girando = false, arrastandoBarra = false;
     private static float barX, barY, barW;
 
@@ -107,8 +107,8 @@ public final class UmbraCosmeticsPanel {
         Draw.panel(x, y, w, h, 12, 0xFF100A1E, 0xFF7A3FE0);
         String cat = ABAS[aba];
         long ms = System.currentTimeMillis();
-        float areaH = h - 196, cx = x + w / 2f, pe = y + areaH;
-        if (!girando) giro += 0.5f;
+        boolean asas = cat.equals(UmbraCosmetics.WINGS) && !UmbraCosmetics.meu(cat).isEmpty();
+        float areaH = h - (asas ? 172 : 150), cx = x + w / 2f, pe = y + areaH;
 
         anel(cx, pe - 4, w * 0.36f, 13, 0x998B3DFF, true);
         anel(cx, y + areaH * 0.5f, w * 0.42f, 20, 0x668B3DFF, true);
@@ -121,7 +121,7 @@ public final class UmbraCosmeticsPanel {
             }
             UmbraCosmetics.previa = pv;
             tesoura(x + 2, y + 2, w - 4, areaH + 6);
-            jogador(cx, pe - 10, Math.min(areaH * 0.36f, w * 0.42f), giro);
+            jogador(cx, pe - 6, Math.min(areaH * 0.44f, w * 0.5f), giro);
             semTesoura();
             UmbraCosmetics.previa = null;
         } else {
@@ -339,12 +339,15 @@ public final class UmbraCosmeticsPanel {
         boolean costas = cat.equals(UmbraCosmetics.WINGS) || (cat.equals(UmbraCosmetics.ACC) && id.equals("backpack"));
         float ang = (costas ? 200f : 330f) + (em ? (System.currentTimeMillis() % 6000) / 6000f * 360f : 0f);
         float esc, pe;
-        boolean cabeca = cat.equals(UmbraCosmetics.HAT) || (cat.equals(UmbraCosmetics.ACC) && !id.equals("backpack") && !id.equals("scarf"));
-        if (cabeca) { esc = h / 1.05f; pe = y + h * 0.38f + 1.6f * esc; }
-        else if (cat.equals(UmbraCosmetics.WINGS)) { esc = h / 3.0f; pe = y + h * 0.95f; }
-        else if (cat.equals(UmbraCosmetics.PET)) { esc = Math.min(h / 2.7f, w / 3.1f); pe = y + h * 0.9f; }
-        else if (cat.equals(UmbraCosmetics.GLOVES)) { esc = h / 1.5f; pe = y + h * 0.2f + 1.6f * esc; }
-        else { esc = h / 2.3f; pe = y + h * 0.94f; }
+        boolean cabeca = cat.equals(UmbraCosmetics.HAT);
+        boolean rosto = cat.equals(UmbraCosmetics.ACC) && !id.equals("backpack") && !id.equals("scarf");
+        if (cabeca) { esc = h / 1.2f; pe = y + 0.04f * h + 2.5f * esc; }
+        else if (rosto) { esc = h / 0.9f; pe = y + 0.08f * h + 2.0f * esc; }
+        else if (cat.equals(UmbraCosmetics.WINGS)) { esc = h / 2.6f; pe = y + h * 0.97f; }
+        else if (cat.equals(UmbraCosmetics.GLOVES)) { esc = h / 1.3f; pe = y + 0.05f * h + 1.6f * esc; }
+        else if (cat.equals(UmbraCosmetics.ACC)) { esc = h / 1.6f; pe = y + 0.05f * h + 1.6f * esc; }
+        else if (cat.equals(UmbraCosmetics.PET)) { esc = Math.min(h / 2.4f, w / 3.0f); pe = y + h * 0.93f; }
+        else { esc = h / 2.4f; pe = y + h * 0.93f; }
         jogador(cx, pe, esc, ang);
         UmbraCosmetics.previa = null;
     }
@@ -513,7 +516,8 @@ public final class UmbraCosmeticsPanel {
         String cat = ABAS[aba];
 
         // ---- previa / esquerda ----
-        float h = Ht, w = prevW, areaH = h - 196;
+        boolean asas = cat.equals(UmbraCosmetics.WINGS) && !UmbraCosmetics.meu(cat).isEmpty();
+        float h = Ht, w = prevW, areaH = h - (asas ? 172 : 150);
         float by = T + h - 48, bw = (w - 30) / 2f;
         if (in(x, y, L + 12, by, bw, 36)) { equipar(); som(); return true; }
         if (in(x, y, L + 18 + bw, by, bw, 36)) { remover(); som(); return true; }
