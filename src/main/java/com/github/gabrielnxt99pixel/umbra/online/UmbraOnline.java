@@ -72,6 +72,16 @@ public final class UmbraOnline {
         }
     }
 
+    /** true se esse nick esta na lista de amigos do UMBRA Client */
+    private static boolean ehAmigo(String nome) {
+        try {
+            Object amigos = Class.forName("com.umbra.Umbra").getMethod("friends").invoke(null);
+            return (Boolean) amigos.getClass().getMethod("isFriend", String.class).invoke(amigos, nome);
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
     /** id da capa que esse jogador escolheu no UMBRA, ou null */
     public static String capaDe(String nome) {
         return nome == null ? null : CAPAS.get(nome.toLowerCase());
@@ -136,6 +146,18 @@ public final class UmbraOnline {
             CAPAS.clear();
             for (Map.Entry<String, JsonElement> e : capes.entrySet()) {
                 CAPAS.put(e.getKey().toLowerCase(), e.getValue().getAsString());
+            }
+        }
+
+        if (("join".equals(tipo) || "leave".equals(tipo)) && o.has("name") && !o.get("name").isJsonNull()) {
+            String quem = o.get("name").getAsString();
+            if (!quem.equalsIgnoreCase(meuNome)) {
+                boolean entrou = "join".equals(tipo);
+                String estrela = ehAmigo(quem) ? EnumChatFormatting.GOLD + "\u2605 " : "";
+                mostrar(EnumChatFormatting.DARK_PURPLE + "[UMBRA] " + estrela
+                        + EnumChatFormatting.WHITE + quem
+                        + (entrou ? EnumChatFormatting.GREEN + " entrou no UMBRA"
+                                  : EnumChatFormatting.RED + " saiu do UMBRA"));
             }
         }
 
