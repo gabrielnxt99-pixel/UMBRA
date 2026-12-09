@@ -1,4 +1,4 @@
-package com.github.gabrielnxt99-pixel.umbra.mixin;
+package com.github.gabrielnxt99pixel.umbra.mixin;
 
 import net.minecraft.client.gui.GuiMainMenu;
 import org.spongepowered.asm.mixin.Mixin;

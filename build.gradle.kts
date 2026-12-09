@@ -84,6 +84,9 @@ dependencies {
     }
     annotationProcessor("org.spongepowered:mixin:0.8.5-SNAPSHOT")
 
+    // Chat e lista online do UMBRA (WebSocket), embutido no jar do mod
+    shadowImpl("org.java-websocket:Java-WebSocket:1.5.7")
+
     // If you don't want to log in with your real minecraft account, remove this line
     runtimeOnly("me.djtheredstoner:DevAuth-forge-legacy:1.2.1")
 
@@ -146,6 +149,8 @@ tasks.shadowJar {
 
     // If you want to include other dependencies and shadow them, you can relocate them in here
     fun relocate(name: String) = relocate(name, "$baseGroup.deps.$name")
+    relocate("org.java_websocket")
+    relocate("org.slf4j")
 }
 
 tasks.assemble.get().dependsOn(tasks.remapJar)

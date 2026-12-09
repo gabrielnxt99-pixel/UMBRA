@@ -1,0 +1,113 @@
+package com.github.gabrielnxt99pixel.umbra.online;
+
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import net.minecraft.client.Minecraft;
+import net.minecraft.util.ChatComponentText;
+import net.minecraft.util.EnumChatFormatting;
+import org.java_websocket.client.WebSocketClient;
+import org.java_websocket.handshake.ServerHandshake;
+
+import java.net.URI;
+import java.net.URLEncoder;
+import java.util.List;
+import java.util.Timer;
+import java.util.TimerTask;
+import java.util.concurrent.CopyOnWriteArrayList;
+
+/**
+ * Conexao do UMBRA com o backend na Cloudflare (chat entre usuarios + lista online).
+ * Requer a biblioteca org.java-websocket:Java-WebSocket embutida (shade) no jar do mod.
+ */
+public final class UmbraOnline {
+
+    // Troque pelo endereco que o "wrangler deploy" mostrar
+    private static final String ENDERECO = "wss://umbra-online.gabrielnxt99.workers.dev/ws";
+
+    /** Jogadores do UMBRA online agora (seguro para ler de qualquer thread, ex.: no HUD). */
+    public static final List<String> ONLINE = new CopyOnWriteArrayList<String>();
+
+    private static WebSocketClient conexao;
+    private static String meuNome;
+    private static boolean encerrado = false;
+    private static final Timer timer = new Timer("UMBRA-Online", true);
+
+    private UmbraOnline() {}
+
+    /** Chame depois que o jogo abrir, ex.: conectar(Minecraft.getMinecraft().getSession().getUsername()) */
+    public static synchronized void conectar(String nome) {
+        meuNome = nome;
+        encerrado = false;
+        try {
+            URI uri = new URI(ENDERECO + "?name=" + URLEncoder.encode(nome, "UTF-8"));
+            conexao = new WebSocketClient(uri) {
+                @Override public void onOpen(ServerHandshake h) {
+                    mostrar(EnumChatFormatting.DARK_PURPLE + "[UMBRA] " + EnumChatFormatting.GRAY + "Conectado ao chat do UMBRA.");
+                }
+                @Override public void onMessage(String msg) { tratar(msg); }
+                @Override public void onClose(int code, String reason, boolean remote) {
+                    ONLINE.clear();
+                    reconectarDepois();
+                }
+                @Override public void onError(Exception ex) { /* onClose e chamado em seguida */ }
+            };
+            conexao.setConnectionLostTimeout(60); // manda ping a cada 60s
+            conexao.connect();
+        } catch (Exception e) {
+            reconectarDepois();
+        }
+    }
+
+    public static void enviarChat(String texto) {
+        if (conexao == null || !conexao.isOpen()) {
+            mostrar(EnumChatFormatting.RED + "[UMBRA] Sem conexao com o chat.");
+            return;
+        }
+        JsonObject o = new JsonObject();
+        o.addProperty("type", "chat");
+        o.addProperty("text", texto);
+        conexao.send(o.toString());
+    }
+
+    public static synchronized void desconectar() {
+        encerrado = true;
+        if (conexao != null) conexao.close();
+    }
+
+    private static void reconectarDepois() {
+        if (encerrado || meuNome == null) return;
+        timer.schedule(new TimerTask() {
+            @Override public void run() { if (!encerrado) conectar(meuNome); }
+        }, 10000);
+    }
+
+    private static void tratar(String bruto) {
+        JsonObject o;
+        try { o = new JsonParser().parse(bruto).getAsJsonObject(); } catch (Exception e) { return; }
+        String tipo = o.has("type") ? o.get("type").getAsString() : "";
+
+        if (o.has("online")) {
+            JsonArray arr = o.getAsJsonArray("online");
+            ONLINE.clear();
+            for (JsonElement el : arr) ONLINE.add(el.getAsString());
+        }
+
+        if ("chat".equals(tipo)) {
+            mostrar(EnumChatFormatting.DARK_PURPLE + "[UMBRA] "
+                    + EnumChatFormatting.WHITE + o.get("name").getAsString()
+                    + EnumChatFormatting.GRAY + ": " + o.get("text").getAsString());
+        }
+    }
+
+    /** Mensagens chegam numa thread de rede; o chat do Minecraft so pode ser mexido na thread principal. */
+    private static void mostrar(final String texto) {
+        final Minecraft mc = Minecraft.getMinecraft();
+        mc.addScheduledTask(new Runnable() {
+            @Override public void run() {
+                if (mc.thePlayer != null) mc.thePlayer.addChatMessage(new ChatComponentText(texto));
+            }
+        });
+    }
+}
