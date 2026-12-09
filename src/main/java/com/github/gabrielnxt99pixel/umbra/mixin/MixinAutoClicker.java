@@ -10,12 +10,14 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
+import com.github.gabrielnxt99pixel.umbra.online.UmbraOnline;
+
 import java.util.UUID;
 
 /**
  * AutoClicker (para farm):
  * 1) Clica em mobs e em NPCs (villagers/mobs de plugin que aparecem como "player", tipo Citizens).
- *    So nao clica em jogadores de verdade.
+ *    Jogadores de verdade: so se forem seus amigos E estiverem com o UMBRA aberto (x1 justo entre amigos).
  * 2) Conserto das "travadas": no 1.8.9, clicar no ar trava o ataque por meio segundo.
  *    Agora ele so clica quando esta mirando em algo.
  */
@@ -31,7 +33,17 @@ public abstract class MixinAutoClicker {
             return;
         }
         if (alvo.typeOfHit == MovingObjectPosition.MovingObjectType.ENTITY && umbra$jogadorDeVerdade(mc, alvo.entityHit)) {
-            cir.setReturnValue(false);
+            // Jogador de verdade: so se for seu amigo E estiver com o UMBRA aberto (x1 entre amigos, os dois com o client)
+            String nome = alvo.entityHit.getName();
+            cir.setReturnValue(UmbraOnline.temUmbra(nome) && umbra$amigo(nome));
+        }
+    }
+
+    private static boolean umbra$amigo(String nome) {
+        try {
+            return com.umbra.Umbra.friends().isFriend(nome);
+        } catch (Throwable t) {
+            return false;
         }
     }
 
