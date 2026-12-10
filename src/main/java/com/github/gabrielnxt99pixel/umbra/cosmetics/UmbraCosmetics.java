@@ -36,8 +36,12 @@ public final class UmbraCosmetics {
                 {"tophat", "Top Hat"}, {"wizard", "Wizard Hat"}, {"ears", "Cat Ears"}});
         ESTILOS.put(ACC, new String[][]{{"earmuffs", "Earmuffs"}, {"shades", "Shades"}, {"bandana", "Bandana"},
                 {"scarf", "Scarf"}, {"backpack", "Backpack"}});
-        ESTILOS.put(AURA, new String[][]{{"sparks", "Small Particles"}, {"halo", "Halo"}, {"orbs", "Orbs"},
-                {"spiral", "Spiral"}, {"full", "Halo + Orbs"}});
+        String[][] aurasAntigas = {{"sparks", "Small Particles"}, {"halo", "Halo"}, {"orbs", "Orbs"},
+                {"spiral", "Spiral"}, {"full", "Halo + Orbs"}};
+        String[][] auras = new String[AurasUmbra.LISTA.length + aurasAntigas.length][];
+        System.arraycopy(AurasUmbra.LISTA, 0, auras, 0, AurasUmbra.LISTA.length);
+        System.arraycopy(aurasAntigas, 0, auras, AurasUmbra.LISTA.length, aurasAntigas.length);
+        ESTILOS.put(AURA, auras);
         ESTILOS.put(GLOVES, new String[][]{{"flame", "Flame Hands"}, {"frost", "Frost Hands"}, {"void", "Void Hands"},
                 {"toxic", "Toxic Hands"}, {"storm", "Storm Hands"}, {"classic", "Gloves"}, {"boxing", "Boxing Gloves"}});
         String[][] antigos = {{"dragon1", "Mini Dragon"}, {"dragon2", "Dragon Duo"}, {"dragon3", "Dragon Trio"},
@@ -107,6 +111,7 @@ public final class UmbraCosmetics {
         if (WINGS.equals(categoria)) return LayerUmbraCosmetics.asaDesenhada(estilo) != null;
         if (GLOVES.equals(categoria)) return LayerUmbraCosmetics.luvaTematica(estilo);
         if (PET.equals(categoria)) return PetsUmbra.existe(estilo);
+        if (AURA.equals(categoria)) return AurasUmbra.existe(estilo);
         return false;
     }
 

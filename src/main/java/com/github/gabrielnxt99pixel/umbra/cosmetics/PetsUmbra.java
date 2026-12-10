@@ -55,6 +55,7 @@ public final class PetsUmbra {
         PETS.put("rubro", new Rubro());
         PETS.put("aries", new Aries());
         PetsExtras.registrar(PETS);
+        AurasUmbra.registrar(PETS);
     }
 
     public static boolean existe(String id) {

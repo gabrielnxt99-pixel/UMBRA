@@ -56,6 +56,7 @@ public final class UmbraCosmeticsPanel {
         for (String s : new String[]{"wings:galaxy", "wings:crystal", "wings:chains", "wings:seraph", "wings:prism", "hat:crown",
                 "aura:full", "pet:dragon3", "pet:phoenix", "gloves:flame"}) RAR.put(s, 3);
         for (String[] p : PetsUmbra.LISTA) RAR.put("pet:" + p[0], 3);
+        for (String[] p : AurasUmbra.LISTA) RAR.put("aura:" + p[0], 3);
         for (String s : new String[]{"wings:dragon", "wings:demon", "wings:angel", "hat:halo", "hat:wizard", "aura:spiral",
                 "aura:orbs", "pet:dragon2", "pet:wisps", "gloves:void", "gloves:storm", "gloves:frost", "acc:shades"}) RAR.put(s, 2);
         for (String s : new String[]{"hat:horns", "hat:tophat", "aura:halo", "aura:sparks", "pet:dragon1", "gloves:toxic",
@@ -120,8 +121,8 @@ public final class UmbraCosmeticsPanel {
         Minecraft mc = Minecraft.getMinecraft();
         if (cat.equals(PELES)) {
             previaPele(x, y, w, areaH, cx, pe, ms);
-        } else if (mc.thePlayer == null && cat.equals(UmbraCosmetics.PET)) {
-            previaPetMenu(x, y, w, areaH, cx, pe, ms);
+        } else if (mc.thePlayer == null && (cat.equals(UmbraCosmetics.PET) || cat.equals(UmbraCosmetics.AURA))) {
+            previaPetMenu(cat, x, y, w, areaH, cx, pe, ms);
         } else if (mc.thePlayer != null) {
             Map<String, String> pv = UmbraCosmetics.copiaMeus();
             if (selecionado != null && !cat.equals(CAPAS) && !cat.equals(PELES)) {
@@ -389,8 +390,9 @@ public final class UmbraCosmeticsPanel {
     private static boolean animando = false;
 
     /** Menu (sem mundo): boneco 3D da sua skin com o pet escolhido do lado. Arrasta para girar. */
-    private static void previaPetMenu(float x, float y, float w, float areaH, float cx, float pe, long ms) {
-        String pet = selecionado != null ? selecionado : UmbraCosmetics.estilo(UmbraCosmetics.meu(UmbraCosmetics.PET));
+    private static void previaPetMenu(String cat, float x, float y, float w, float areaH, float cx, float pe, long ms) {
+        String pet = selecionado != null ? selecionado : UmbraCosmetics.estilo(UmbraCosmetics.meu(cat));
+        boolean ehAura = cat.equals(UmbraCosmetics.AURA);
         ResourceLocation tex = Umbra.skins().selfTexture();
         boolean fino = Umbra.skins().selfSlim();
         if (tex == null) {
@@ -407,8 +409,8 @@ public final class UmbraCosmeticsPanel {
         Runnable boneco = () -> {
             if (skin != null) BonecoSkin.desenhar(skin, braco, capa, fx, fpe, fph, giroPele, inclPele, BonecoSkin.Pose.parado());
         };
-        if (PetsUmbra.existe(pet))
-            PetsUmbra.cena(pet, fx, fpe, fph, giroPele, inclPele, ms / 1000f, boneco, UmbraCosmetics.tamanho(UmbraCosmetics.PET) / 100f);
+        if (PetsUmbra.existe(pet) && (!ehAura || AurasUmbra.existe(pet)))
+            PetsUmbra.cena(pet, fx, fpe, fph, giroPele, inclPele, ms / 1000f, boneco, ehAura ? 1f : UmbraCosmetics.tamanho(UmbraCosmetics.PET) / 100f);
         else boneco.run();
         semTesoura();
         UFont.REGULAR.center("Arraste para girar", cx, y + 12, 11, APAGADO);
@@ -489,6 +491,10 @@ public final class UmbraCosmeticsPanel {
                 return;
             }
         }
+        if (cat.equals(UmbraCosmetics.AURA) && AurasUmbra.existe(id)) {
+            cartaoAura(id, x, y, w, h, em);
+            return;
+        }
         if (cat.equals(UmbraCosmetics.PET) && PetsUmbra.existe(id)) {
             long agora = System.currentTimeMillis();
             float ang = em ? (agora % 7000) / 7000f * 360f : 0f;
@@ -517,6 +523,30 @@ public final class UmbraCosmeticsPanel {
         else { esc = h / 2.4f; pe = y + h * 0.93f; }
         jogador(cx, pe, esc, ang);
         UmbraCosmetics.previa = null;
+    }
+
+    /** cartao de aura: bonequinho com a sua skin e a aura em volta (gira quando o mouse esta em cima) */
+    private static void cartaoAura(String id, float x, float y, float w, float h, boolean em) {
+        ResourceLocation tex = Umbra.skins().selfTexture();
+        boolean fino = Umbra.skins().selfSlim();
+        if (tex == null) {
+            tex = BonecoSkin.skinDaConta();
+            fino = BonecoSkin.contaFina();
+        }
+        long agora = System.currentTimeMillis();
+        final float ang = 25f + (em ? (agora % 7000) / 7000f * 360f : 0f);
+        final float ph = Math.min(h * 0.5f, w * 0.55f), cx = x + w / 2f, pe = y + h * 0.82f;
+        final ResourceLocation skin = tex;
+        final boolean braco = fino;
+        float[] antes = recorte;
+        tesouraDentro(x + 2, y + 2, w - 4, h - 4);
+        Runnable boneco = () -> {
+            if (skin != null) BonecoSkin.desenhar(skin, braco, null, cx, pe, ph, ang, 8f, BonecoSkin.Pose.parado());
+        };
+        PetsUmbra.cena(id, cx, pe, ph, ang, 8f, agora / 1000f, boneco, 1f);
+        if (antes != null) aplicar(antes[0], antes[1], antes[2], antes[3]);
+        else GL11.glDisable(GL11.GL_SCISSOR_TEST);
+        Draw.begin();
     }
 
     private static void textura(ResourceLocation tex, float x, float y, float w, float h, boolean espelhar) {
@@ -749,7 +779,7 @@ public final class UmbraCosmeticsPanel {
     public static void arrastar(float x, float y) {
         if (arrastandoBarra) moverBarra(x, false);
         else if (girando && (ABAS[aba].equals(PELES)
-                || (ABAS[aba].equals(UmbraCosmetics.PET) && Minecraft.getMinecraft().thePlayer == null))) {
+                || ((ABAS[aba].equals(UmbraCosmetics.PET) || ABAS[aba].equals(UmbraCosmetics.AURA)) && Minecraft.getMinecraft().thePlayer == null))) {
             giroPele += (x - ultimoX) * 1.4f;
             inclPele = Math.max(-35f, Math.min(45f, inclPele + (y - ultimoY) * 0.9f));
             ultimoX = x; ultimoY = y;
