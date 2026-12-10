@@ -55,6 +55,7 @@ public final class UmbraCosmeticsPanel {
     static {
         for (String s : new String[]{"wings:galaxy", "wings:crystal", "wings:chains", "wings:seraph", "wings:prism", "hat:crown",
                 "aura:full", "pet:dragon3", "pet:phoenix", "gloves:flame"}) RAR.put(s, 3);
+        for (String[] p : PetsUmbra.LISTA) RAR.put("pet:" + p[0], 3);
         for (String s : new String[]{"wings:dragon", "wings:demon", "wings:angel", "hat:halo", "hat:wizard", "aura:spiral",
                 "aura:orbs", "pet:dragon2", "pet:wisps", "gloves:void", "gloves:storm", "gloves:frost", "acc:shades"}) RAR.put(s, 2);
         for (String s : new String[]{"hat:horns", "hat:tophat", "aura:halo", "aura:sparks", "pet:dragon1", "gloves:toxic",
@@ -118,6 +119,8 @@ public final class UmbraCosmeticsPanel {
         Minecraft mc = Minecraft.getMinecraft();
         if (cat.equals(PELES)) {
             previaPele(x, y, w, areaH, cx, pe, ms);
+        } else if (mc.thePlayer == null && cat.equals(UmbraCosmetics.PET)) {
+            previaPetMenu(x, y, w, areaH, cx, pe, ms);
         } else if (mc.thePlayer != null) {
             Map<String, String> pv = UmbraCosmetics.copiaMeus();
             if (selecionado != null && !cat.equals(CAPAS) && !cat.equals(PELES)) {
@@ -383,6 +386,31 @@ public final class UmbraCosmeticsPanel {
     private static float giroPele = 28f, inclPele = 10f, ultimoY;
     private static boolean animando = false;
 
+    /** Menu (sem mundo): boneco 3D da sua skin com o pet escolhido do lado. Arrasta para girar. */
+    private static void previaPetMenu(float x, float y, float w, float areaH, float cx, float pe, long ms) {
+        String pet = selecionado != null ? selecionado : UmbraCosmetics.estilo(UmbraCosmetics.meu(UmbraCosmetics.PET));
+        ResourceLocation tex = Umbra.skins().selfTexture();
+        boolean fino = Umbra.skins().selfSlim();
+        if (tex == null) {
+            tex = BonecoSkin.skinDaConta();
+            fino = BonecoSkin.contaFina();
+        }
+        final ResourceLocation skin = tex;
+        final boolean braco = fino;
+        String capaId = UmbraCapes.selecionada();
+        final ResourceLocation capa = capaId == null || capaId.isEmpty() ? null : UmbraCapes.textura(capaId);
+        float ph = Math.min(areaH * 0.5f, w * 0.62f);
+        final float fx = cx, fpe = pe - 26, fph = ph;
+        tesoura(x + 2, y + 2, w - 4, areaH + 6);
+        Runnable boneco = () -> {
+            if (skin != null) BonecoSkin.desenhar(skin, braco, capa, fx, fpe, fph, giroPele, inclPele, BonecoSkin.Pose.parado());
+        };
+        if (PetsUmbra.existe(pet)) PetsUmbra.cena(pet, fx, fpe, fph, giroPele, inclPele, ms / 1000f, boneco);
+        else boneco.run();
+        semTesoura();
+        UFont.REGULAR.center("Arraste para girar", cx, y + 12, 11, APAGADO);
+    }
+
     /** Boneco 3D da skin escolhida (ou da sua skin normal), com a sua capa. Arrasta para girar. */
     private static void previaPele(float x, float y, float w, float areaH, float cx, float pe, long ms) {
         Minecraft mc = Minecraft.getMinecraft();
@@ -457,6 +485,12 @@ public final class UmbraCosmeticsPanel {
                 textura(a.tex, cx, ay, aw, ah, true);
                 return;
             }
+        }
+        if (cat.equals(UmbraCosmetics.PET) && PetsUmbra.existe(id)) {
+            long agora = System.currentTimeMillis();
+            float ang = em ? (agora % 7000) / 7000f * 360f : 0f;
+            PetsUmbra.cartao(id, x + 4, y + 2, w - 8, h - 4, ang, agora / 1000f, em);
+            return;
         }
         Minecraft mc = Minecraft.getMinecraft();
         if (mc.thePlayer == null) {
@@ -711,7 +745,8 @@ public final class UmbraCosmeticsPanel {
 
     public static void arrastar(float x, float y) {
         if (arrastandoBarra) moverBarra(x, false);
-        else if (girando && ABAS[aba].equals(PELES)) {
+        else if (girando && (ABAS[aba].equals(PELES)
+                || (ABAS[aba].equals(UmbraCosmetics.PET) && Minecraft.getMinecraft().thePlayer == null))) {
             giroPele += (x - ultimoX) * 1.4f;
             inclPele = Math.max(-35f, Math.min(45f, inclPele + (y - ultimoY) * 0.9f));
             ultimoX = x; ultimoY = y;

@@ -40,8 +40,12 @@ public final class UmbraCosmetics {
                 {"spiral", "Spiral"}, {"full", "Halo + Orbs"}});
         ESTILOS.put(GLOVES, new String[][]{{"flame", "Flame Hands"}, {"frost", "Frost Hands"}, {"void", "Void Hands"},
                 {"toxic", "Toxic Hands"}, {"storm", "Storm Hands"}, {"classic", "Gloves"}, {"boxing", "Boxing Gloves"}});
-        ESTILOS.put(PET, new String[][]{{"dragon1", "Mini Dragon"}, {"dragon2", "Dragon Duo"}, {"dragon3", "Dragon Trio"},
-                {"phoenix", "Phoenix"}, {"wisps", "Wisps"}});
+        String[][] antigos = {{"dragon1", "Mini Dragon"}, {"dragon2", "Dragon Duo"}, {"dragon3", "Dragon Trio"},
+                {"phoenix", "Phoenix"}, {"wisps", "Wisps"}};
+        String[][] pets = new String[PetsUmbra.LISTA.length + antigos.length][];
+        System.arraycopy(PetsUmbra.LISTA, 0, pets, 0, PetsUmbra.LISTA.length);
+        System.arraycopy(antigos, 0, pets, PetsUmbra.LISTA.length, antigos.length);
+        ESTILOS.put(PET, pets);
     }
 
     /** Paleta de cores (id, nome, cor principal, cor de detalhe). */
@@ -102,6 +106,7 @@ public final class UmbraCosmetics {
     public static boolean temCoresProprias(String categoria, String estilo) {
         if (WINGS.equals(categoria)) return LayerUmbraCosmetics.asaDesenhada(estilo) != null;
         if (GLOVES.equals(categoria)) return LayerUmbraCosmetics.luvaTematica(estilo);
+        if (PET.equals(categoria)) return PetsUmbra.existe(estilo);
         return false;
     }
 
