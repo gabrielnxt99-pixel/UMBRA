@@ -75,6 +75,28 @@ public final class BonecoSkin {
      */
     public static void desenhar(ResourceLocation skin, boolean fino, ResourceLocation capa,
                                 float cx, float pe, float altura, float giro, float incl, Pose pose) {
+        desenhar(skin, fino, capa, cx, pe, altura, giro, incl, pose, 0xFFFFFF, 1f);
+    }
+
+    /** Fantasmas do passado nos cartoes e no menu: copias translucidas da skin em volta (atras = as que ficam atras do boneco). */
+    public static void fantasmas(ResourceLocation skin, boolean fino, float cx, float pe, float altura, float giro, float incl, float t, boolean atras) {
+        float s = altura / 32f;
+        float cg2 = (float) Math.cos(Math.toRadians(giro)), sg2 = (float) Math.sin(Math.toRadians(giro));
+        float si2 = (float) Math.sin(Math.toRadians(incl));
+        for (int k = 0; k < 3; k++) {
+            float[] f = AurasEpicas.Ecos.fantasma(k, t);
+            if (f[2] < 0.02f) continue;
+            float x = f[0] * 16f, z = -f[1] * 16f;
+            float x2 = x * cg2 + z * sg2, z2 = -x * sg2 + z * cg2;
+            if ((z2 < 0) != atras) continue;
+            float fase = t * 5.5f - f[3] * 5.5f;
+            desenhar(skin, fino, null, cx + x2 * s, pe + z2 * si2 * s, altura, giro, incl,
+                    Pose.andando(fase * 0.35f), 0x9AD8FF, f[2]);
+        }
+    }
+
+    public static void desenhar(ResourceLocation skin, boolean fino, ResourceLocation capa,
+                                float cx, float pe, float altura, float giro, float incl, Pose pose, int tint, float alfa) {
         if (skin == null) return;
         if (pose == null) pose = Pose.parado();
         float s = altura / 32f;
@@ -132,7 +154,8 @@ public final class BonecoSkin {
                     wr.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_TEX_COLOR);
                 }
                 for (int q = 0; q < 4; q++) {
-                    wr.pos(cx + f.x[q] * s, baseY - f.y[q] * s, 0).tex(f.u[q], f.v[q]).color(f.luz, f.luz, f.luz, 1f).endVertex();
+                    wr.pos(cx + f.x[q] * s, baseY - f.y[q] * s, 0).tex(f.u[q], f.v[q])
+                            .color(f.luz * ((tint >> 16) & 255) / 255f, f.luz * ((tint >> 8) & 255) / 255f, f.luz * (tint & 255) / 255f, alfa).endVertex();
                 }
             }
         }

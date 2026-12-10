@@ -18,10 +18,17 @@ public final class AurasUmbra {
     private AurasUmbra() {}
 
     /** id -> nome (ids curtos: o servidor aceita no maximo 24 letras no valor) */
-    public static final String[][] LISTA = {
+    public static final String[][] LISTA = juntar(AurasEpicas.LISTA, new String[][]{
             {"folhas", "Cristais Verdes"}, {"almas", "Almas Penadas"}, {"fumaca", "Fumaça Sombria"},
             {"vazio", "Vórtice do Vazio"}, {"runas", "Runas Negras"}, {"brasas", "Brasas"}, {"onda", "Onda"},
-            {"aneldagua", "Anel d'Água"}, {"tempestade", "Tempestade"}, {"sombras", "Sombras"}, {"nevoa", "Névoa"}};
+            {"aneldagua", "Anel d'Água"}, {"tempestade", "Tempestade"}, {"sombras", "Sombras"}, {"nevoa", "Névoa"}});
+
+    private static String[][] juntar(String[][] a, String[][] b) {
+        String[][] r = new String[a.length + b.length][];
+        System.arraycopy(a, 0, r, 0, a.length);
+        System.arraycopy(b, 0, r, a.length, b.length);
+        return r;
+    }
 
     public static boolean existe(String id) {
         for (String[] l : LISTA) if (l[0].equals(id)) return true;

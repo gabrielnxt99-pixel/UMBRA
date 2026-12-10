@@ -6,6 +6,7 @@ import net.minecraft.client.model.ModelDragon;
 import net.minecraft.client.model.ModelPlayer;
 import net.minecraft.client.model.ModelRenderer;
 import net.minecraft.client.renderer.GlStateManager;
+import net.minecraft.client.renderer.OpenGlHelper;
 import net.minecraft.client.renderer.Tessellator;
 import net.minecraft.client.renderer.WorldRenderer;
 import net.minecraft.client.renderer.entity.RenderPlayer;
@@ -107,10 +108,30 @@ public class LayerUmbraCosmetics implements LayerRenderer<EntityLivingBase> {
         float t = ageInTicks;
         GlStateManager.pushMatrix();
         try {
-            if (!luvas.isEmpty()) luvas(p, luvas, t);
-            if (!chapeu.isEmpty()) chapeu(chapeu, t);
+            if (!luvas.isEmpty()) {
+                String est = UmbraCosmetics.estilo(luvas);
+                if (CosmeticosUmbra.existe(est)) PetsUmbra.desenharNoMundo(p, render.getMainModel(), est, t, partialTicks, 1f);
+                else luvas(p, luvas, t);
+            }
+            if (!chapeu.isEmpty()) {
+                String est = UmbraCosmetics.estilo(chapeu);
+                if (CosmeticosUmbra.existe(est)) PetsUmbra.desenharNoMundo(p, render.getMainModel(), est, t, partialTicks, 1f);
+                else chapeu(chapeu, t);
+            }
             if (!acess.isEmpty()) acessorio(acess, t);
-            if (!asas.isEmpty()) asas(p, asas, t, partialTicks);
+            if (!asas.isEmpty()) {
+                String est = UmbraCosmetics.estilo(asas);
+                if (CosmeticosUmbra.existe(est)) {
+                    // com capa: empurra as asas para tras junto com o balanco da capa
+                    GlStateManager.pushMatrix();
+                    if (temCapa(p)) {
+                        float ang = (float) Math.toRadians(anguloCapa(p, partialTicks));
+                        GlStateManager.translate(0f, 0f, Math.max(0f, 0.3f * (float) Math.sin(ang) + 0.01f));
+                    }
+                    PetsUmbra.desenharNoMundo(p, render.getMainModel(), est, t, partialTicks, UmbraCosmetics.tamanhoDe(asas) / 100f);
+                    GlStateManager.popMatrix();
+                } else asas(p, asas, t, partialTicks);
+            }
             if (!pet.isEmpty()) {
                 String est = UmbraCosmetics.estilo(pet);
                 if (PetsUmbra.existe(est))
@@ -119,8 +140,10 @@ public class LayerUmbraCosmetics implements LayerRenderer<EntityLivingBase> {
             }
             if (!aura.isEmpty()) {
                 String est = UmbraCosmetics.estilo(aura);
-                if (AurasUmbra.existe(est))
+                if (AurasUmbra.existe(est)) {
+                    if (est.equals("ecos")) ecos(p, limbSwing, limbSwingAmount, ageInTicks, netHeadYaw, headPitch, scale, partialTicks);
                     PetsUmbra.desenharNoMundo(p, render.getMainModel().bipedHead, est, t, partialTicks, 1f);
+                }
                 else aura(aura, t);
             }
         } catch (Throwable ignored) {
@@ -138,6 +161,75 @@ public class LayerUmbraCosmetics implements LayerRenderer<EntityLivingBase> {
     // =====================================================================
     // utilidades
     // =====================================================================
+
+    // =====================================================================
+    // FANTASMAS DO PASSADO: copias translucidas da skin repetindo os movimentos com atraso
+    // =====================================================================
+
+    private static final Map<Integer, float[][]> HIST = new HashMap<Integer, float[][]>();
+    private static final int NH = 90;
+
+    /** guarda (tempo, balanco, forca do balanco, giro da cabeca, inclinacao) de cada quadro e devolve o de 'atras' ticks antes */
+    private static float[] lembrar(AbstractClientPlayer p, float ls, float lsa, float age, float hy, float hp, float atras) {
+        float[][] h = HIST.get(p.getEntityId());
+        if (h == null) {
+            if (HIST.size() > 100) HIST.clear();
+            h = new float[NH + 1][];
+            h[NH] = new float[]{0};
+            HIST.put(p.getEntityId(), h);
+        }
+        int n = (int) h[NH][0];
+        int ult = (n + NH - 1) % NH;
+        if (h[ult] == null || Math.abs(h[ult][0] - age) > 0.01f) {
+            h[n] = new float[]{age, ls, lsa, hy, hp};
+            h[NH][0] = (n + 1) % NH;
+            ult = n;
+        }
+        float alvo = age - atras;
+        float[] melhor = h[ult];
+        for (int i = 0; i < NH; i++) {
+            float[] a = h[(ult - i + NH) % NH];
+            if (a == null || a[0] > age + 0.01f) break;
+            melhor = a;
+            if (a[0] <= alvo) break;
+        }
+        return melhor;
+    }
+
+    private void ecos(AbstractClientPlayer p, float ls, float lsa, float age, float hy, float hp, float sc, float pt) {
+        ModelPlayer m = render.getMainModel();
+        float[][] f = new float[3][], s = new float[3][];
+        for (int k = 0; k < 3; k++) {
+            f[k] = AurasEpicas.Ecos.fantasma(k, age / 20f);
+            s[k] = lembrar(p, ls, lsa, age, hy, hp, f[k][3] * 20f);
+        }
+        GlStateManager.pushMatrix();
+        try {
+            GlStateManager.enableTexture2D();
+            GlStateManager.enableBlend();
+            GlStateManager.tryBlendFuncSeparate(770, 771, 1, 0);
+            GlStateManager.depthMask(false);
+            GlStateManager.disableLighting();
+            OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, 240f, 240f);
+            Minecraft.getMinecraft().getTextureManager().bindTexture(p.getLocationSkin());
+            for (int k = 0; k < 3; k++) {
+                if (f[k][2] < 0.02f) continue;
+                GlStateManager.pushMatrix();
+                GlStateManager.translate(f[k][0], 0f, f[k][1]);
+                GlStateManager.color(0.62f, 0.86f, 1f, f[k][2]);
+                m.render(p, s[k][1], s[k][2], s[k][0], s[k][3], s[k][4], sc);
+                GlStateManager.popMatrix();
+            }
+        } finally {
+            m.setRotationAngles(ls, lsa, age, hy, hp, sc, p);
+            int luz = p.getBrightnessForRender(pt);
+            OpenGlHelper.setLightmapTextureCoords(OpenGlHelper.lightmapTexUnit, luz % 65536, luz / 65536f);
+            GlStateManager.color(1f, 1f, 1f, 1f);
+            GlStateManager.depthMask(true);
+            GlStateManager.enableLighting();
+            GlStateManager.popMatrix();
+        }
+    }
 
     private static void semTextura(boolean aditivo) {
         GlStateManager.disableTexture2D();

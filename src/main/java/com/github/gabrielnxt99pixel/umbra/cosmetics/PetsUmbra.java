@@ -1,6 +1,7 @@
 package com.github.gabrielnxt99pixel.umbra.cosmetics;
 
 import net.minecraft.client.entity.AbstractClientPlayer;
+import net.minecraft.client.model.ModelBiped;
 import net.minecraft.client.model.ModelRenderer;
 import net.minecraft.client.renderer.GLAllocation;
 import net.minecraft.client.renderer.GlStateManager;
@@ -33,7 +34,7 @@ public final class PetsUmbra {
 
     /** id -> nome provisorio (o dono escolhe os nomes certos) */
     public static final String[][] LISTA = juntar(new String[][]{
-            {"loong", "Dragão Chinês"}, {"sombra", "Dragão Sombrio"}, {"jockey", "Zumbi e Galinha"}, {"diabinho", "Diabinho"},
+            {"dragaoouro", "Dragão Dourado Imperial"}, {"loong", "Dragão Chinês"}, {"sombra", "Dragão Sombrio"}, {"jockey", "Zumbi e Galinha"}, {"diabinho", "Diabinho"},
             {"buraco", "Buraco Negro"}, {"ceifador", "Ceifador"}, {"rubro", "Dragão Rubro"}, {"aries", "Áries"}}, PetsExtras.LISTA);
 
     private static String[][] juntar(String[][] a, String[][] b) {
@@ -56,6 +57,9 @@ public final class PetsUmbra {
         PETS.put("aries", new Aries());
         PetsExtras.registrar(PETS);
         AurasUmbra.registrar(PETS);
+        CosmeticosUmbra.registrar(PETS);
+        AurasEpicas.registrar(PETS);
+        PETS.put("dragaoouro", new DragaoDourado());
     }
 
     public static boolean existe(String id) {
@@ -562,7 +566,15 @@ public final class PetsUmbra {
 
         /** o que vier depois acompanha a cabeca do jogador (so no jogo) */
         void cabeca(boolean sim);
+
+        /** o que vier depois acompanha: 0 nada (corpo), 1 cabeca, 2 braco direito, 3 braco esquerdo, 4 tronco (so no jogo).
+         *  As coordenadas continuam no espaco P do corpo parado. */
+        default void membro(int qual) {
+            cabeca(qual == 1);
+        }
     }
+
+    static final int CORPO = 0, CABECA = 1, BRACO_D = 2, BRACO_E = 3, TRONCO = 4;
 
     static final float[][] CAIXA_CANTOS = CANTOS;
 
@@ -571,23 +583,39 @@ public final class PetsUmbra {
     private static final FloatBuffer MAT = BufferUtils.createFloatBuffer(16);
 
     static final class Mundo implements Destino {
-        final ModelRenderer cabecaModelo;
+        final ModelRenderer cabecaModelo, troncoModelo, bracoD, bracoE;
         final float luzX, luzY;
-        boolean emCabeca;
+        int emCabeca;
         final List<Runnable> transparentes = new ArrayList<Runnable>();
 
         Mundo(ModelRenderer cabecaModelo, float luzX, float luzY) {
-            this.cabecaModelo = cabecaModelo; this.luzX = luzX; this.luzY = luzY;
+            this(cabecaModelo, null, null, null, luzX, luzY);
         }
 
-        @Override public void cabeca(boolean sim) { emCabeca = sim; }
+        Mundo(ModelRenderer cabecaModelo, ModelRenderer troncoModelo, ModelRenderer bracoD, ModelRenderer bracoE, float luzX, float luzY) {
+            this.cabecaModelo = cabecaModelo; this.troncoModelo = troncoModelo; this.bracoD = bracoD; this.bracoE = bracoE;
+            this.luzX = luzX; this.luzY = luzY;
+        }
 
-        private void entrar(float[] m, boolean naCabeca) {
+        @Override public void cabeca(boolean sim) { emCabeca = sim ? CABECA : CORPO; }
+
+        @Override public void membro(int qual) { emCabeca = qual; }
+
+        boolean agachado;
+
+        private void entrar(float[] m, int membro) {
             GlStateManager.pushMatrix();
-            if (naCabeca && cabecaModelo != null) cabecaModelo.postRender(0.0625f);
+            ModelRenderer mr = membro == CABECA ? cabecaModelo : membro == TRONCO ? troncoModelo
+                    : membro == BRACO_D ? bracoD : membro == BRACO_E ? bracoE : null;
+            // agachado, o modelo inteiro desce 0.2 (como nas camadas do jogo); chapeus, asas e maos acompanham
+            if (mr != null && agachado) GlStateManager.translate(0f, 0.2f, 0f);
+            if (mr != null) mr.postRender(0.0625f);
             // espaco P -> espaco do modelo do jogador (y para baixo, frente em -z, 1 = 1 bloco)
             GlStateManager.translate(0f, 1.5f, 0f);
             GlStateManager.scale(0.0625f, -0.0625f, -0.0625f);
+            // bracos giram no ombro: tira o deslocamento do ombro para as coordenadas continuarem as do corpo parado
+            if (mr != null && membro == BRACO_D) GlStateManager.translate(5f, 2f, 0f);
+            if (mr != null && membro == BRACO_E) GlStateManager.translate(-5f, 2f, 0f);
             MAT.clear();
             MAT.put(m);
             MAT.flip();
@@ -615,32 +643,71 @@ public final class PetsUmbra {
         @Override
         public void caixa(final float[] m, final float x0, final float y0, final float z0, final float x1, final float y1,
                           final float z1, final int rgb, final float a, final boolean brilho) {
-            final boolean nc = emCabeca;
-            Runnable r = () -> {
-                entrar(m, nc);
-                if (brilho) luz(true);
-                Tessellator t = Tessellator.getInstance();
-                WorldRenderer w = t.getWorldRenderer();
-                w.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_COLOR);
-                for (int d = 0; d < 6; d++) {
-                    float sh = brilho ? 1f : SOMBRA[d];
-                    float[] q = CANTOS[d];
-                    for (int i = 0; i < 4; i++) {
-                        float x = q[i * 3] == 0 ? x0 : x1, y = q[i * 3 + 1] == 0 ? y0 : y1, z = q[i * 3 + 2] == 0 ? z0 : z1;
-                        w.pos(x, y, z).color(((rgb >> 16) & 255) / 255f * sh, ((rgb >> 8) & 255) / 255f * sh, (rgb & 255) / 255f * sh, a).endVertex();
-                    }
+            final int nc = emCabeca;
+            Lote l;
+            if (a >= 0.99f) {
+                int k = nc * 2 + (brilho ? 1 : 0);
+                l = opacos[k];
+                if (l == null) l = opacos[k] = new Lote(nc, brilho);
+            } else if (ultimo != null && ultimo.membro == nc && ultimo.brilho == brilho && !transparentes.isEmpty()
+                    && transparentes.get(transparentes.size() - 1) == ultimo.desenho) {
+                l = ultimo;
+            } else {
+                final Lote novo = l = new Lote(nc, brilho);
+                novo.desenho = () -> desenhar(novo);
+                transparentes.add(novo.desenho);
+                ultimo = novo;
+            }
+            float r = ((rgb >> 16) & 255) / 255f, g = ((rgb >> 8) & 255) / 255f, b = (rgb & 255) / 255f;
+            for (int d = 0; d < 6; d++) {
+                float sh = brilho ? 1f : SOMBRA[d];
+                float[] q = CANTOS[d];
+                for (int i = 0; i < 4; i++) {
+                    float x = q[i * 3] == 0 ? x0 : x1, y = q[i * 3 + 1] == 0 ? y0 : y1, z = q[i * 3 + 2] == 0 ? z0 : z1;
+                    l.add(px(m, x, y, z), py(m, x, y, z), pz(m, x, y, z), r * sh, g * sh, b * sh, a);
                 }
-                t.draw();
-                if (brilho) luz(false);
-                GlStateManager.popMatrix();
-            };
-            if (a >= 0.99f) r.run();
-            else transparentes.add(r);
+            }
+        }
+
+        /** caixas soltas juntadas num desenho so (por membro e brilho): muito menos chamadas de desenho por quadro */
+        static final class Lote {
+            final int membro;
+            final boolean brilho;
+            float[] v = new float[7 * 24 * 16];
+            int n;
+            Runnable desenho;
+
+            Lote(int membro, boolean brilho) {
+                this.membro = membro;
+                this.brilho = brilho;
+            }
+
+            void add(float x, float y, float z, float r, float g, float b, float a) {
+                if (n + 7 > v.length) v = java.util.Arrays.copyOf(v, v.length * 2);
+                v[n++] = x; v[n++] = y; v[n++] = z; v[n++] = r; v[n++] = g; v[n++] = b; v[n++] = a;
+            }
+        }
+
+        private final Lote[] opacos = new Lote[10];
+        private Lote ultimo;
+
+        private void desenhar(Lote l) {
+            if (l.n == 0) return;
+            entrar(I(), l.membro);
+            if (l.brilho) luz(true);
+            Tessellator t = Tessellator.getInstance();
+            WorldRenderer w = t.getWorldRenderer();
+            w.begin(GL11.GL_QUADS, DefaultVertexFormats.POSITION_COLOR);
+            float[] v = l.v;
+            for (int i = 0; i < l.n; i += 7) w.pos(v[i], v[i + 1], v[i + 2]).color(v[i + 3], v[i + 4], v[i + 5], v[i + 6]).endVertex();
+            t.draw();
+            if (l.brilho) luz(false);
+            GlStateManager.popMatrix();
         }
 
         @Override
         public void quad(final float[] m, final float[] q, final int rgb, final float a, final boolean aditivo) {
-            final boolean nc = emCabeca;
+            final int nc = emCabeca;
             transparentes.add(() -> {
                 entrar(m, nc);
                 luz(true);
@@ -658,6 +725,11 @@ public final class PetsUmbra {
         }
 
         void fim() {
+            for (int k = 0; k < opacos.length; k++) {
+                if (opacos[k] != null) desenhar(opacos[k]);
+                opacos[k] = null;
+            }
+            ultimo = null;
             if (transparentes.isEmpty()) return;
             GlStateManager.depthMask(false);
             for (Runnable r : transparentes) r.run();
@@ -696,10 +768,42 @@ public final class PetsUmbra {
 
     /** escala = tamanho escolhido (1 = normal): o pet cresce em volta do proprio meio, sem sair do lugar */
     public static void desenharNoMundo(AbstractClientPlayer p, ModelRenderer cabeca, String estilo, float ticks, float partialTicks, float escala) {
+        desenhar(p, new Object[]{cabeca}, estilo, ticks, partialTicks, escala);
+    }
+
+    /** versao que sabe prender no tronco e nos bracos (asas, chapeus, maos) */
+    public static void desenharNoMundo(AbstractClientPlayer p, ModelBiped modelo, String estilo, float ticks, float partialTicks, float escala) {
+        desenhar(p, new Object[]{modelo.bipedHead, modelo.bipedBody, modelo.bipedRightArm, modelo.bipedLeftArm}, estilo, ticks, partialTicks, escala);
+    }
+
+    /** quanto o jogador desenhado agora esta parado: 0 andando .. 1 parado ha uns segundos; -1 = cartao/menu */
+    static float quieto = -1f;
+    private static final Map<Integer, float[]> PARADO = new HashMap<Integer, float[]>();
+
+    private static void medirParado(AbstractClientPlayer p, float ticks) {
+        float[] s = PARADO.get(p.getEntityId());
+        if (s == null) {
+            if (PARADO.size() > 200) PARADO.clear();
+            s = new float[]{ticks, ticks, 0f};
+            PARADO.put(p.getEntityId(), s);
+        }
+        double dx = p.posX - p.prevPosX, dz = p.posZ - p.prevPosZ;
+        float dt = Math.max(0f, Math.min(0.5f, (ticks - s[0]) / 20f));
+        s[0] = ticks;
+        if (dx * dx + dz * dz > 0.0004) s[1] = ticks;
+        boolean parado = (ticks - s[1]) / 20f > 2f;
+        s[2] = parado ? Math.min(1f, s[2] + dt / 1.2f) : Math.max(0f, s[2] - dt / 0.7f);
+        quieto = s[2];
+    }
+
+    private static void desenhar(AbstractClientPlayer p, Object[] partes, String estilo, float ticks, float partialTicks, float escala) {
         Pet pet = pet(estilo);
         if (pet == null) return;
+        medirParado(p, ticks);
         int luz = p.getBrightnessForRender(partialTicks);
-        Mundo m = new Mundo(cabeca, luz % 65536, luz / 65536);
+        Mundo m = partes.length == 1 ? new Mundo((ModelRenderer) partes[0], luz % 65536, luz / 65536)
+                : new Mundo((ModelRenderer) partes[0], (ModelRenderer) partes[1], (ModelRenderer) partes[2], (ModelRenderer) partes[3], luz % 65536, luz / 65536);
+        m.agachado = partes.length > 1 && p.isSneaking();
         GlStateManager.pushMatrix();
         GlStateManager.disableTexture2D();
         GlStateManager.disableLighting();
@@ -921,6 +1025,7 @@ public final class PetsUmbra {
             boneco.run();
             return;
         }
+        quieto = -1f;
         Tela tela = CENA.limpar(giro, incl);
         tela.pre = T(0, -16, 0);
         desenharComTamanho(pet, tela, t, escala);
@@ -928,7 +1033,7 @@ public final class PetsUmbra {
         // atras do boneco = mais fundo que o meio do corpo
         Tela atras = ATRAS.limpar(giro, incl), frente = FRENTE.limpar(giro, incl);
         for (int i = 0; i < tela.n; i++) {
-            Tela d = tela.qz[i] < -3.5f ? atras : frente;
+            Tela d = atrasDoBoneco(tela, i) ? atras : frente;
             d.garantir();
             System.arraycopy(tela.qx, i * 4, d.qx, d.n * 4, 4);
             System.arraycopy(tela.qy, i * 4, d.qy, d.n * 4, 4);
@@ -942,6 +1047,37 @@ public final class PetsUmbra {
         frente.desenhar(cx, baseY, s);
     }
 
+    /** caixas do boneco parado no espaco da camera (pes em y=-16): cabeca, tronco, bracos e pernas */
+    private static final float[][] BONECO = {{-4, 8, -4, 4, 16, 4}, {-4, -4, -2, 4, 8, 2}, {-8, -4, -2, -4, 8, 2}, {4, -4, -2, 8, 8, 2}, {-4, -16, -2, 4, -4, 2}};
+
+    /** a face fica escondida atras do boneco? (o raio do meio dela ate a camera bate no corpo) */
+    static boolean atrasDoBoneco(Tela t, int i) {
+        float vx = (t.qx[i * 4] + t.qx[i * 4 + 1] + t.qx[i * 4 + 2] + t.qx[i * 4 + 3]) * 0.25f;
+        float vy = (t.qy[i * 4] + t.qy[i * 4 + 1] + t.qy[i * 4 + 2] + t.qy[i * 4 + 3]) * 0.25f;
+        float vz = t.qz[i];
+        float z2 = -vy * t.si + vz * t.ci, y = vy * t.ci + vz * t.si;
+        float x = vx * t.cg - z2 * t.sg, z = vx * t.sg + z2 * t.cg;
+        float dx = -t.ci * t.sg, dy = t.si, dz = t.ci * t.cg;
+        float[] o = {x, y, z}, dd = {dx, dy, dz};
+        for (float[] b : BONECO) {
+            float t0 = -1e9f, t1 = 1e9f;
+            boolean ok = true;
+            for (int k = 0; k < 3 && ok; k++) {
+                float lo = b[k], hi = b[k + 3];
+                if (Math.abs(dd[k]) < 1e-6f) {
+                    if (o[k] < lo || o[k] > hi) ok = false;
+                } else {
+                    float a = (lo - o[k]) / dd[k], c = (hi - o[k]) / dd[k];
+                    t0 = Math.max(t0, Math.min(a, c));
+                    t1 = Math.min(t1, Math.max(a, c));
+                    if (t0 > t1) ok = false;
+                }
+            }
+            if (ok && t1 > 0.05f) return true;
+        }
+        return false;
+    }
+
     private static final Escalado GRAVADOR = new Escalado();
 
     static void desenharComTamanho(Pet pet, Destino d, float t, float escala) {
@@ -951,7 +1087,7 @@ public final class PetsUmbra {
         }
         Escalado g = GRAVADOR.limpar();
         pet.desenhar(g, t);
-        g.tocar(d, Math.max(0.3f, Math.min(3f, escala)), pet.noChao());
+        g.tocar(d, Math.max(0.3f, Math.min(3f, escala)), pet.noChao(), pet.ancora());
     }
 
     /** Grava o que o pet desenha e repete tudo maior ou menor em volta do meio dele. */
@@ -961,13 +1097,13 @@ public final class PetsUmbra {
         }
 
         private final List<Op> ops = new ArrayList<Op>();
-        private final float[] soma = new float[8];
-        private boolean emCabeca;
+        private final float[] soma = new float[20];
+        private int emCabeca;
 
         Escalado limpar() {
             ops.clear();
             java.util.Arrays.fill(soma, 0f);
-            emCabeca = false;
+            emCabeca = CORPO;
             return this;
         }
 
@@ -985,7 +1121,7 @@ public final class PetsUmbra {
             o.p = p;
             float[] c = p.centro();
             float w = Math.max(1, p.nf);
-            int k = emCabeca ? 4 : 0;
+            int k = emCabeca * 4;
             soma[k] += px(m, c[0], c[1], c[2]) * w;
             soma[k + 1] += py(m, c[0], c[1], c[2]) * w;
             soma[k + 2] += pz(m, c[0], c[1], c[2]) * w;
@@ -1008,12 +1144,18 @@ public final class PetsUmbra {
 
         @Override
         public void cabeca(boolean sim) {
-            op(3, null).b = sim;
-            emCabeca = sim;
+            membro(sim ? CABECA : CORPO);
+        }
+
+        @Override
+        public void membro(int qual) {
+            op(3, null).cor = qual;
+            emCabeca = qual;
         }
 
         /** cresce em volta do meio; maior = se afasta um pouco do corpo do jogador; no chao = pes continuam no chao */
-        private float[] em(int k, float esc, boolean chao) {
+        private float[] em(int k, float esc, boolean chao, float[] ancora) {
+            if (ancora != null) return mul(T(ancora[0], ancora[1], ancora[2]), S(esc), T(-ancora[0], -ancora[1], -ancora[2]));
             if (soma[k + 3] <= 0) return S(esc);
             float x = soma[k] / soma[k + 3], y = soma[k + 1] / soma[k + 3], z = soma[k + 2] / soma[k + 3];
             float fora = k == 0 && esc > 1f ? 1f + (esc - 1f) * 0.5f : 1f;
@@ -1021,14 +1163,16 @@ public final class PetsUmbra {
             return mul(T(x * fora, y0, z * fora), S(esc), T(-x, -y0, -z));
         }
 
-        void tocar(Destino d, float esc, boolean chao) {
-            float[] corpo = em(0, esc, chao), cab = em(4, esc, false), c = corpo;
+        void tocar(Destino d, float esc, boolean chao, float[] ancora) {
+            float[][] por = new float[5][];
+            for (int i = 0; i < 5; i++) por[i] = em(i * 4, esc, chao && i == 0, ancora);
+            float[] c = por[0];
             for (Op o : ops) {
                 switch (o.tipo) {
                     case 0: d.parte(o.p, mul(c, o.m)); break;
                     case 1: d.caixa(mul(c, o.m), o.f[0], o.f[1], o.f[2], o.f[3], o.f[4], o.f[5], o.cor, o.a, o.b); break;
                     case 2: d.quad(mul(c, o.m), o.f, o.cor, o.a, o.b); break;
-                    default: d.cabeca(o.b); c = o.b ? cab : corpo;
+                    default: d.membro(o.cor); c = por[Math.max(0, Math.min(4, o.cor))];
                 }
             }
         }
@@ -1052,6 +1196,11 @@ public final class PetsUmbra {
         /** anda no chao (o tamanho cresce a partir dos pes) */
         boolean noChao() {
             return false;
+        }
+
+        /** ponto fixo para crescer/diminuir (asas crescem a partir das costas); null = meio da peca */
+        float[] ancora() {
+            return null;
         }
     }
 

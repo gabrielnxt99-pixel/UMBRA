@@ -30,10 +30,10 @@ public final class UmbraCosmetics {
     /** Estilos de cada categoria (id -> nome na tela). */
     public static final Map<String, String[][]> ESTILOS = new LinkedHashMap<String, String[][]>();
     static {
-        ESTILOS.put(WINGS, new String[][]{{"galaxy", "Galaxy Wings"}, {"crystal", "Crystal Wings"}, {"prism", "Rainbow Wings"},
-                {"chains", "Chained Wings"}, {"seraph", "Seraph Wings"}, {"dragon", "Dragon Wings"}, {"angel", "Angel Wings"}, {"demon", "Demon Wings"}});
-        ESTILOS.put(HAT, new String[][]{{"crown", "Crown"}, {"halo", "Angel Halo"}, {"horns", "Horns"},
-                {"tophat", "Top Hat"}, {"wizard", "Wizard Hat"}, {"ears", "Cat Ears"}});
+        ESTILOS.put(WINGS, juntar(CosmeticosUmbra.ASAS, new String[][]{{"galaxy", "Galaxy Wings"}, {"crystal", "Crystal Wings"}, {"prism", "Rainbow Wings"},
+                {"chains", "Chained Wings"}, {"seraph", "Seraph Wings"}, {"dragon", "Dragon Wings"}, {"angel", "Angel Wings"}, {"demon", "Demon Wings"}}));
+        ESTILOS.put(HAT, juntar(CosmeticosUmbra.CHAPEUS, new String[][]{{"crown", "Crown"}, {"halo", "Angel Halo"}, {"horns", "Horns"},
+                {"tophat", "Top Hat"}, {"wizard", "Wizard Hat"}, {"ears", "Cat Ears"}}));
         ESTILOS.put(ACC, new String[][]{{"earmuffs", "Earmuffs"}, {"shades", "Shades"}, {"bandana", "Bandana"},
                 {"scarf", "Scarf"}, {"backpack", "Backpack"}});
         String[][] aurasAntigas = {{"sparks", "Small Particles"}, {"halo", "Halo"}, {"orbs", "Orbs"},
@@ -42,14 +42,21 @@ public final class UmbraCosmetics {
         System.arraycopy(AurasUmbra.LISTA, 0, auras, 0, AurasUmbra.LISTA.length);
         System.arraycopy(aurasAntigas, 0, auras, AurasUmbra.LISTA.length, aurasAntigas.length);
         ESTILOS.put(AURA, auras);
-        ESTILOS.put(GLOVES, new String[][]{{"flame", "Flame Hands"}, {"frost", "Frost Hands"}, {"void", "Void Hands"},
-                {"toxic", "Toxic Hands"}, {"storm", "Storm Hands"}, {"classic", "Gloves"}, {"boxing", "Boxing Gloves"}});
+        ESTILOS.put(GLOVES, juntar(CosmeticosUmbra.MAOS, new String[][]{{"flame", "Flame Hands"}, {"frost", "Frost Hands"}, {"void", "Void Hands"},
+                {"toxic", "Toxic Hands"}, {"storm", "Storm Hands"}, {"classic", "Gloves"}, {"boxing", "Boxing Gloves"}}));
         String[][] antigos = {{"dragon1", "Mini Dragon"}, {"dragon2", "Dragon Duo"}, {"dragon3", "Dragon Trio"},
                 {"phoenix", "Phoenix"}, {"wisps", "Wisps"}};
         String[][] pets = new String[PetsUmbra.LISTA.length + antigos.length][];
         System.arraycopy(PetsUmbra.LISTA, 0, pets, 0, PetsUmbra.LISTA.length);
         System.arraycopy(antigos, 0, pets, PetsUmbra.LISTA.length, antigos.length);
         ESTILOS.put(PET, pets);
+    }
+
+    private static String[][] juntar(String[][] a, String[][] b) {
+        String[][] r = new String[a.length + b.length][];
+        System.arraycopy(a, 0, r, 0, a.length);
+        System.arraycopy(b, 0, r, a.length, b.length);
+        return r;
     }
 
     /** Paleta de cores (id, nome, cor principal, cor de detalhe). */
@@ -108,8 +115,9 @@ public final class UmbraCosmetics {
 
     /** Asas desenhadas (textura propria): a cor nao muda nada nelas. */
     public static boolean temCoresProprias(String categoria, String estilo) {
-        if (WINGS.equals(categoria)) return LayerUmbraCosmetics.asaDesenhada(estilo) != null;
-        if (GLOVES.equals(categoria)) return LayerUmbraCosmetics.luvaTematica(estilo);
+        if (WINGS.equals(categoria)) return LayerUmbraCosmetics.asaDesenhada(estilo) != null || CosmeticosUmbra.existe(estilo);
+        if (GLOVES.equals(categoria)) return LayerUmbraCosmetics.luvaTematica(estilo) || CosmeticosUmbra.existe(estilo);
+        if (HAT.equals(categoria)) return CosmeticosUmbra.existe(estilo);
         if (PET.equals(categoria)) return PetsUmbra.existe(estilo);
         if (AURA.equals(categoria)) return AurasUmbra.existe(estilo);
         return false;
