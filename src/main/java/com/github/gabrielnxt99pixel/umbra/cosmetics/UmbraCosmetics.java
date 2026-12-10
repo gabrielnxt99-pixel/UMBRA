@@ -149,23 +149,39 @@ public final class UmbraCosmetics {
         capaComAsas = !capaComAsas;
         salvar();
     }
-    private static volatile int tamanhoAsa = 100;
+    private static volatile int tamanhoAsa = 100, tamanhoPet = 100;
 
     public static int tamanhoAsa() {
         return tamanhoAsa;
     }
 
+    /** asas e pets tem tamanho ajustavel */
+    public static boolean temTamanho(String categoria) {
+        return WINGS.equals(categoria) || PET.equals(categoria);
+    }
+
+    public static int tamanho(String categoria) {
+        return PET.equals(categoria) ? tamanhoPet : tamanhoAsa;
+    }
+
     /** muda o tamanho das asas; enviar=false enquanto arrasta, true ao soltar */
     public static void escolherTamanho(int pct, boolean enviar) {
-        tamanhoAsa = Math.max(TAM_MIN, Math.min(TAM_MAX, Math.round(pct / 5f) * 5));
-        String est = estilo(meu(WINGS));
-        if (!est.isEmpty()) meus.put(WINGS, montar(WINGS, est, corEscolhida(WINGS)));
+        escolherTamanho(WINGS, pct, enviar);
+    }
+
+    /** muda o tamanho das asas ou do pet; enviar=false enquanto arrasta, true ao soltar */
+    public static void escolherTamanho(String categoria, int pct, boolean enviar) {
+        int v = Math.max(TAM_MIN, Math.min(TAM_MAX, Math.round(pct / 5f) * 5));
+        if (PET.equals(categoria)) tamanhoPet = v;
+        else tamanhoAsa = v;
+        String est = estilo(meu(categoria));
+        if (!est.isEmpty()) meus.put(categoria, montar(categoria, est, corEscolhida(categoria)));
         if (enviar) mudou();
     }
 
     private static String montar(String categoria, String estilo, String cor) {
         String v = estilo + "_" + cor;
-        if (WINGS.equals(categoria) && tamanhoAsa != 100) v += "_s" + tamanhoAsa;
+        if (temTamanho(categoria) && tamanho(categoria) != 100) v += "_s" + tamanho(categoria);
         return v;
     }
 
@@ -292,6 +308,7 @@ public final class UmbraCosmetics {
                     if (o.has(c + "Color")) ultimaCor.put(c, o.get(c + "Color").getAsString());
                 }
                 if (o.has("wingsSize")) tamanhoAsa = o.get("wingsSize").getAsInt();
+                if (o.has("petSize")) tamanhoPet = o.get("petSize").getAsInt();
                 if (o.has("capeWithWings2")) capaComAsas = o.get("capeWithWings2").getAsBoolean();
             }
         } catch (Exception ignored) {
@@ -303,6 +320,7 @@ public final class UmbraCosmetics {
             JsonObject o = meusJson();
             for (Map.Entry<String, String> e : ultimaCor.entrySet()) o.addProperty(e.getKey() + "Color", e.getValue());
             o.addProperty("wingsSize", tamanhoAsa);
+            o.addProperty("petSize", tamanhoPet);
             o.addProperty("capeWithWings2", capaComAsas);
             try (OutputStreamWriter w = new OutputStreamWriter(new FileOutputStream(arquivo()), "UTF-8")) {
                 w.write(o.toString());

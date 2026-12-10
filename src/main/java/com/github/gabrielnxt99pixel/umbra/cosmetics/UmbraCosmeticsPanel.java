@@ -74,6 +74,7 @@ public final class UmbraCosmeticsPanel {
     private static boolean buscaAtiva = false;
     private static float scroll = 0, scrollMax = 0, giro = 0f, ultimoX;
     private static boolean girando = false, arrastandoBarra = false;
+    private static String barCat = UmbraCosmetics.WINGS;
     private static float barX, barY, barW;
 
     // layout atual
@@ -183,11 +184,12 @@ public final class UmbraCosmeticsPanel {
                     Draw.round(px, oy, s, s, 4, 0xFF000000 | UmbraCosmetics.swatch(c));
                 }
             }
-            if (cat.equals(UmbraCosmetics.WINGS) && !UmbraCosmetics.meu(cat).isEmpty()) {
+            if (UmbraCosmetics.temTamanho(cat) && !UmbraCosmetics.meu(cat).isEmpty()) {
                 float sy = oy + 22;
                 UFont.MEDIUM.draw("Tamanho", x + 14, sy, 12, ROXO_CLARO);
                 barX = x + 70; barY = sy + 1; barW = w - 122;
-                int tam = UmbraCosmetics.tamanhoAsa();
+                barCat = cat;
+                int tam = UmbraCosmetics.tamanho(cat);
                 float f = (tam - UmbraCosmetics.TAM_MIN) / (float) (UmbraCosmetics.TAM_MAX - UmbraCosmetics.TAM_MIN);
                 Draw.round(barX, barY + 4, barW, 5, 2.5f, 0xFF2A1F3D);
                 Draw.round(barX, barY + 4, barW * f, 5, 2.5f, ROXO);
@@ -405,7 +407,8 @@ public final class UmbraCosmeticsPanel {
         Runnable boneco = () -> {
             if (skin != null) BonecoSkin.desenhar(skin, braco, capa, fx, fpe, fph, giroPele, inclPele, BonecoSkin.Pose.parado());
         };
-        if (PetsUmbra.existe(pet)) PetsUmbra.cena(pet, fx, fpe, fph, giroPele, inclPele, ms / 1000f, boneco);
+        if (PetsUmbra.existe(pet))
+            PetsUmbra.cena(pet, fx, fpe, fph, giroPele, inclPele, ms / 1000f, boneco, UmbraCosmetics.tamanho(UmbraCosmetics.PET) / 100f);
         else boneco.run();
         semTesoura();
         UFont.REGULAR.center("Arraste para girar", cx, y + 12, 11, APAGADO);
@@ -774,7 +777,7 @@ public final class UmbraCosmeticsPanel {
 
     private static void moverBarra(float x, boolean enviar) {
         float f = Math.max(0f, Math.min(1f, (x - barX) / barW));
-        UmbraCosmetics.escolherTamanho(Math.round(UmbraCosmetics.TAM_MIN + f * (UmbraCosmetics.TAM_MAX - UmbraCosmetics.TAM_MIN)), enviar);
+        UmbraCosmetics.escolherTamanho(barCat, Math.round(UmbraCosmetics.TAM_MIN + f * (UmbraCosmetics.TAM_MAX - UmbraCosmetics.TAM_MIN)), enviar);
     }
 
     private static void equipar() {

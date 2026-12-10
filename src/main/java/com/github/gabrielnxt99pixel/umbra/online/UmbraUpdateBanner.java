@@ -48,6 +48,9 @@ public class UmbraUpdateBanner {
     @SubscribeEvent
     public void onAbrirTela(GuiOpenEvent e) {
         if (ehMenuPrincipal(e.gui)) UmbraUpdater.aoVoltarMenu();
+        // configuracoes abertas pelo menu inicial: o editor de HUD precisa do jogador, entao nao abre sem mundo
+        if (e.gui != null && Minecraft.getMinecraft().thePlayer == null
+                && e.gui.getClass().getName().equals("com.umbra.gui.HudEditorScreen")) e.setCanceled(true);
     }
 
     @SubscribeEvent

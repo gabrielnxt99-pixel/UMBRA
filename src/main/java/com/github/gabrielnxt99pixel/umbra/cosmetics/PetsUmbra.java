@@ -32,9 +32,16 @@ public final class PetsUmbra {
     private PetsUmbra() {}
 
     /** id -> nome provisorio (o dono escolhe os nomes certos) */
-    public static final String[][] LISTA = {
+    public static final String[][] LISTA = juntar(new String[][]{
             {"loong", "Dragão Chinês"}, {"sombra", "Dragão Sombrio"}, {"jockey", "Zumbi e Galinha"}, {"diabinho", "Diabinho"},
-            {"buraco", "Buraco Negro"}, {"ceifador", "Ceifador"}, {"rubro", "Dragão Rubro"}, {"aries", "Áries"}};
+            {"buraco", "Buraco Negro"}, {"ceifador", "Ceifador"}, {"rubro", "Dragão Rubro"}, {"aries", "Áries"}}, PetsExtras.LISTA);
+
+    private static String[][] juntar(String[][] a, String[][] b) {
+        String[][] r = new String[a.length + b.length][];
+        System.arraycopy(a, 0, r, 0, a.length);
+        System.arraycopy(b, 0, r, a.length, b.length);
+        return r;
+    }
 
     private static final Map<String, Pet> PETS = new HashMap<String, Pet>();
 
@@ -47,6 +54,7 @@ public final class PetsUmbra {
         PETS.put("ceifador", new Ceifador());
         PETS.put("rubro", new Rubro());
         PETS.put("aries", new Aries());
+        PetsExtras.registrar(PETS);
     }
 
     public static boolean existe(String id) {
@@ -79,6 +87,13 @@ public final class PetsUmbra {
     static float[] S(float s) {
         float[] m = I();
         m[0] = s; m[5] = s; m[10] = s;
+        return m;
+    }
+
+    /** escala diferente em cada eixo */
+    static float[] S3(float x, float y, float z) {
+        float[] m = I();
+        m[0] = x; m[5] = y; m[10] = z;
         return m;
     }
 
@@ -182,6 +197,7 @@ public final class PetsUmbra {
         float[] fv; // 12 por face
         int[] fc;   // cor ja com a sombra
         boolean[] fb;
+        float[] fp; // quanto a face "salta" na frente na tela (detalhes finos colados no corpo)
         int nf;
         boolean temBrilho;
         int lista;
@@ -285,6 +301,20 @@ public final class PetsUmbra {
             return this;
         }
 
+        private float[] meio;
+
+        /** meio da peca (media dos cantos das faces) */
+        float[] centro() {
+            faces();
+            if (meio == null) {
+                float x = 0, y = 0, z = 0;
+                int n = Math.max(1, nf * 4);
+                for (int i = 0; i < nf * 4; i++) { x += fv[i * 3]; y += fv[i * 3 + 1]; z += fv[i * 3 + 2]; }
+                meio = new float[]{x / n, y / n, z / n};
+            }
+            return meio;
+        }
+
         /** blocos lisos (podem ser girados): matriz + limites + cor */
         final List<float[]> blocos = new ArrayList<float[]>();
 
@@ -321,6 +351,58 @@ public final class PetsUmbra {
             return this;
         }
 
+        /** os 5 pontos (4 cantos + meio) estao todos dentro de algum outro bloco? */
+        private boolean escondido(int eu, float[] p, float[][] inv, float[][] cx) {
+            float x0 = Math.min(Math.min(p[0], p[3]), Math.min(p[6], p[9])), x1 = Math.max(Math.max(p[0], p[3]), Math.max(p[6], p[9]));
+            float y0 = Math.min(Math.min(p[1], p[4]), Math.min(p[7], p[10])), y1 = Math.max(Math.max(p[1], p[4]), Math.max(p[7], p[10]));
+            float z0 = Math.min(Math.min(p[2], p[5]), Math.min(p[8], p[11])), z1 = Math.max(Math.max(p[2], p[5]), Math.max(p[8], p[11]));
+            for (int j = 0; j < inv.length; j++) {
+                if (j == eu) continue;
+                float[] c = cx[j];
+                if (x0 < c[0] || y0 < c[1] || z0 < c[2] || x1 > c[3] || y1 > c[4] || z1 > c[5]) continue;
+                float[] m = inv[j], bl = blocos.get(j);
+                boolean todos = true;
+                for (int i = 0; i < 5 && todos; i++) {
+                    float x = p[i * 3], y = p[i * 3 + 1], z = p[i * 3 + 2];
+                    float lx = px(m, x, y, z), ly = py(m, x, y, z), lz = pz(m, x, y, z);
+                    todos = lx >= bl[16] - 0.004f && lx <= bl[19] + 0.004f && ly >= bl[17] - 0.004f && ly <= bl[20] + 0.004f
+                            && lz >= bl[18] - 0.004f && lz <= bl[21] + 0.004f;
+                }
+                if (todos) return true;
+            }
+            return false;
+        }
+
+        /** caixa alinhada (no espaco da peca) que envolve o bloco */
+        static float[] caixaDe(float[] bl) {
+            float[] r = {1e9f, 1e9f, 1e9f, -1e9f, -1e9f, -1e9f};
+            for (int i = 0; i < 8; i++) {
+                float x = (i & 1) == 0 ? bl[16] : bl[19], y = (i & 2) == 0 ? bl[17] : bl[20], z = (i & 4) == 0 ? bl[18] : bl[21];
+                float X = px(bl, x, y, z), Y = py(bl, x, y, z), Z = pz(bl, x, y, z);
+                r[0] = Math.min(r[0], X); r[1] = Math.min(r[1], Y); r[2] = Math.min(r[2], Z);
+                r[3] = Math.max(r[3], X); r[4] = Math.max(r[4], Y); r[5] = Math.max(r[5], Z);
+            }
+            for (int i = 0; i < 3; i++) { r[i] -= 0.01f; r[i + 3] += 0.01f; }
+            return r;
+        }
+
+        /** inversa de uma matriz 4x4 (so giro/escala + deslocamento) */
+        static float[] inversa(float[] m) {
+            float a = m[0], b = m[4], c = m[8], d = m[1], e = m[5], f = m[9], g = m[2], h = m[6], i = m[10];
+            float A = e * i - f * h, B = -(d * i - f * g), C = d * h - e * g;
+            float det = a * A + b * B + c * C;
+            if (Math.abs(det) < 1e-9f) det = 1e-9f;
+            float[] r = new float[16];
+            r[0] = A / det; r[4] = -(b * i - c * h) / det; r[8] = (b * f - c * e) / det;
+            r[1] = B / det; r[5] = (a * i - c * g) / det; r[9] = -(a * f - c * d) / det;
+            r[2] = C / det; r[6] = -(a * h - b * g) / det; r[10] = (a * e - b * d) / det;
+            r[12] = -(r[0] * m[12] + r[4] * m[13] + r[8] * m[14]);
+            r[13] = -(r[1] * m[12] + r[5] * m[13] + r[9] * m[14]);
+            r[14] = -(r[2] * m[12] + r[6] * m[13] + r[10] * m[14]);
+            r[15] = 1;
+            return r;
+        }
+
         /** em quantos pedacos a face d do bloco e cortada no lado 0 (canto0->1) ou 1 (canto1->2) */
         static int partes(float[] bl, int d, int lado) {
             float[] q = CANTOS[d];
@@ -350,6 +432,7 @@ public final class PetsUmbra {
             float[] v = new float[max * 12];
             int[] c = new int[max];
             boolean[] b = new boolean[max];
+            float[] pr = new float[max];
             int n = 0;
             temBrilho = false;
             for (Map.Entry<Integer, Integer> e : vox.entrySet()) {
@@ -374,7 +457,16 @@ public final class PetsUmbra {
                 }
             }
             float[] k = new float[12];
-            for (float[] bl : blocos) {
+            // blocos podem se cruzar (como no Blockbench): ladrilho que ficou todo dentro de outro bloco nao aparece
+            int nb = blocos.size();
+            float[][] inv = new float[nb][], cx = new float[nb][];
+            for (int i = 0; i < nb; i++) {
+                inv[i] = inversa(blocos.get(i));
+                cx[i] = caixaDe(blocos.get(i));
+            }
+            float[] tp = new float[15];
+            for (int bi = 0; bi < nb; bi++) {
+                float[] bl = blocos.get(bi);
                 int cor = Float.floatToRawIntBits(bl[22]);
                 boolean br = (cor & BRILHO) != 0;
                 for (int d = 0; d < 6; d++) {
@@ -393,6 +485,10 @@ public final class PetsUmbra {
                     float sh = nx * nx * (nx > 0 ? SOMBRA[0] : SOMBRA[1]) + ny * ny * (ny > 0 ? SOMBRA[2] : SOMBRA[3]) + nz * nz * (nz > 0 ? SOMBRA[4] : SOMBRA[5]);
                     int rgb = cor & 0xFFFFFF, cf = br ? rgb : misturar(rgb, 0, 1f - sh);
                     if (br) temBrilho = true;
+                    // placa fina (adesivo: olho, barriga, faixa): na tela ela tem que ganhar do corpo atras dela
+                    int eixo = d / 2;
+                    float esp = (bl[19 + eixo] - bl[16 + eixo]) * (float) Math.sqrt(bl[eixo * 4] * bl[eixo * 4] + bl[eixo * 4 + 1] * bl[eixo * 4 + 1] + bl[eixo * 4 + 2] * bl[eixo * 4 + 2]);
+                    float salto = esp <= 0.45f ? 0.7f : 0f;
                     int nu = partes(bl, d, 0), nv = partes(bl, d, 1);
                     for (int u = 0; u < nu; u++)
                         for (int w = 0; w < nv; w++) {
@@ -401,13 +497,26 @@ public final class PetsUmbra {
                             ladrilho(k, v, n * 12 + 3, u1, w0);
                             ladrilho(k, v, n * 12 + 6, u1, w1);
                             ladrilho(k, v, n * 12 + 9, u0, w1);
+                            if (nb > 1) {
+                                float mx = 0, my = 0, mz = 0;
+                                for (int i = 0; i < 4; i++) {
+                                    tp[i * 3] = v[n * 12 + i * 3] + nx * 0.02f;
+                                    tp[i * 3 + 1] = v[n * 12 + i * 3 + 1] + ny * 0.02f;
+                                    tp[i * 3 + 2] = v[n * 12 + i * 3 + 2] + nz * 0.02f;
+                                    mx += tp[i * 3]; my += tp[i * 3 + 1]; mz += tp[i * 3 + 2];
+                                }
+                                tp[12] = mx / 4f; tp[13] = my / 4f; tp[14] = mz / 4f;
+                                if (escondido(bi, tp, inv, cx)) continue;
+                            }
                             c[n] = cf;
                             b[n] = br;
+                            pr[n] = salto;
                             n++;
                         }
                 }
             }
-            fv = v; fc = c; fb = b; nf = n;
+            fv = v; fc = c; fb = b; fp = pr; nf = n;
+            meio = null;
         }
     }
 
@@ -581,6 +690,11 @@ public final class PetsUmbra {
      * t = idade em ticks.
      */
     public static void desenharNoMundo(AbstractClientPlayer p, ModelRenderer cabeca, String estilo, float ticks, float partialTicks) {
+        desenharNoMundo(p, cabeca, estilo, ticks, partialTicks, 1f);
+    }
+
+    /** escala = tamanho escolhido (1 = normal): o pet cresce em volta do proprio meio, sem sair do lugar */
+    public static void desenharNoMundo(AbstractClientPlayer p, ModelRenderer cabeca, String estilo, float ticks, float partialTicks, float escala) {
         Pet pet = pet(estilo);
         if (pet == null) return;
         int luz = p.getBrightnessForRender(partialTicks);
@@ -594,7 +708,7 @@ public final class PetsUmbra {
         GlStateManager.depthMask(true);
         GlStateManager.color(1f, 1f, 1f, 1f);
         try {
-            pet.desenhar(m, ticks / 20f);
+            desenharComTamanho(pet, m, ticks / 20f, escala);
             m.fim();
         } finally {
             GlStateManager.depthMask(true);
@@ -684,6 +798,8 @@ public final class PetsUmbra {
         public void parte(Parte p, float[] m) {
             p.faces();
             float[] mm = mul(pre, m);
+            float esc = (float) Math.sqrt((mm[0] * mm[0] + mm[1] * mm[1] + mm[2] * mm[2] + mm[4] * mm[4] + mm[5] * mm[5] + mm[6] * mm[6]
+                    + mm[8] * mm[8] + mm[9] * mm[9] + mm[10] * mm[10]) / 3f);
             for (int f = 0; f < p.nf; f++) {
                 int o = f * 12;
                 for (int i = 0; i < 4; i++) {
@@ -701,7 +817,7 @@ public final class PetsUmbra {
                     qx[n * 4 + i] = tx[i];
                     qy[n * 4 + i] = ty[i];
                 }
-                qz[n] = (tz[0] + tz[1] + tz[2] + tz[3]) * 0.25f;
+                qz[n] = (tz[0] + tz[1] + tz[2] + tz[3]) * 0.25f + p.fp[f] * esc;
                 qc[n] = p.fc[f];
                 qa[n] = 1f;
                 n++;
@@ -795,6 +911,10 @@ public final class PetsUmbra {
      * cx, pe, altura, giro, incl = os mesmos do BonecoSkin.desenhar.
      */
     public static void cena(String estilo, float cx, float pe, float altura, float giro, float incl, float t, Runnable boneco) {
+        cena(estilo, cx, pe, altura, giro, incl, t, boneco, 1f);
+    }
+
+    public static void cena(String estilo, float cx, float pe, float altura, float giro, float incl, float t, Runnable boneco, float escala) {
         Pet pet = pet(estilo);
         if (pet == null) {
             boneco.run();
@@ -802,7 +922,7 @@ public final class PetsUmbra {
         }
         Tela tela = CENA.limpar(giro, incl);
         tela.pre = T(0, -16, 0);
-        pet.desenhar(tela, t);
+        desenharComTamanho(pet, tela, t, escala);
         float s = altura / 32f, baseY = pe - 16f * s;
         // atras do boneco = mais fundo que o meio do corpo
         Tela atras = ATRAS.limpar(giro, incl), frente = FRENTE.limpar(giro, incl);
@@ -821,6 +941,98 @@ public final class PetsUmbra {
         frente.desenhar(cx, baseY, s);
     }
 
+    private static final Escalado GRAVADOR = new Escalado();
+
+    static void desenharComTamanho(Pet pet, Destino d, float t, float escala) {
+        if (Math.abs(escala - 1f) < 0.01f) {
+            pet.desenhar(d, t);
+            return;
+        }
+        Escalado g = GRAVADOR.limpar();
+        pet.desenhar(g, t);
+        g.tocar(d, Math.max(0.3f, Math.min(3f, escala)), pet.noChao());
+    }
+
+    /** Grava o que o pet desenha e repete tudo maior ou menor em volta do meio dele. */
+    static final class Escalado implements Destino {
+        private static final class Op {
+            int tipo; Parte p; float[] m, f; int cor; float a; boolean b;
+        }
+
+        private final List<Op> ops = new ArrayList<Op>();
+        private final float[] soma = new float[8];
+        private boolean emCabeca;
+
+        Escalado limpar() {
+            ops.clear();
+            java.util.Arrays.fill(soma, 0f);
+            emCabeca = false;
+            return this;
+        }
+
+        private Op op(int tipo, float[] m) {
+            Op o = new Op();
+            o.tipo = tipo;
+            o.m = m == null ? null : m.clone();
+            ops.add(o);
+            return o;
+        }
+
+        @Override
+        public void parte(Parte p, float[] m) {
+            Op o = op(0, m);
+            o.p = p;
+            float[] c = p.centro();
+            float w = Math.max(1, p.nf);
+            int k = emCabeca ? 4 : 0;
+            soma[k] += px(m, c[0], c[1], c[2]) * w;
+            soma[k + 1] += py(m, c[0], c[1], c[2]) * w;
+            soma[k + 2] += pz(m, c[0], c[1], c[2]) * w;
+            soma[k + 3] += w;
+        }
+
+        @Override
+        public void caixa(float[] m, float x0, float y0, float z0, float x1, float y1, float z1, int rgb, float a, boolean brilho) {
+            Op o = op(1, m);
+            o.f = new float[]{x0, y0, z0, x1, y1, z1};
+            o.cor = rgb; o.a = a; o.b = brilho;
+        }
+
+        @Override
+        public void quad(float[] m, float[] q, int rgb, float a, boolean aditivo) {
+            Op o = op(2, m);
+            o.f = q.clone();
+            o.cor = rgb; o.a = a; o.b = aditivo;
+        }
+
+        @Override
+        public void cabeca(boolean sim) {
+            op(3, null).b = sim;
+            emCabeca = sim;
+        }
+
+        /** cresce em volta do meio; maior = se afasta um pouco do corpo do jogador; no chao = pes continuam no chao */
+        private float[] em(int k, float esc, boolean chao) {
+            if (soma[k + 3] <= 0) return S(esc);
+            float x = soma[k] / soma[k + 3], y = soma[k + 1] / soma[k + 3], z = soma[k + 2] / soma[k + 3];
+            float fora = k == 0 && esc > 1f ? 1f + (esc - 1f) * 0.5f : 1f;
+            float y0 = k == 0 && chao ? 0f : y;
+            return mul(T(x * fora, y0, z * fora), S(esc), T(-x, -y0, -z));
+        }
+
+        void tocar(Destino d, float esc, boolean chao) {
+            float[] corpo = em(0, esc, chao), cab = em(4, esc, false), c = corpo;
+            for (Op o : ops) {
+                switch (o.tipo) {
+                    case 0: d.parte(o.p, mul(c, o.m)); break;
+                    case 1: d.caixa(mul(c, o.m), o.f[0], o.f[1], o.f[2], o.f[3], o.f[4], o.f[5], o.cor, o.a, o.b); break;
+                    case 2: d.quad(mul(c, o.m), o.f, o.cor, o.a, o.b); break;
+                    default: d.cabeca(o.b); c = o.b ? cab : corpo;
+                }
+            }
+        }
+    }
+
     // =====================================================================
     // os pets
     // =====================================================================
@@ -835,6 +1047,11 @@ public final class PetsUmbra {
 
         /** sozinho, para o cartao */
         abstract void cartao(Destino d, float t);
+
+        /** anda no chao (o tamanho cresce a partir dos pes) */
+        boolean noChao() {
+            return false;
+        }
     }
 
     // ------------------------------------------------------------------

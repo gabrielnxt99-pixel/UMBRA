@@ -113,7 +113,8 @@ public class LayerUmbraCosmetics implements LayerRenderer<EntityLivingBase> {
             if (!asas.isEmpty()) asas(p, asas, t, partialTicks);
             if (!pet.isEmpty()) {
                 String est = UmbraCosmetics.estilo(pet);
-                if (PetsUmbra.existe(est)) PetsUmbra.desenharNoMundo(p, render.getMainModel().bipedHead, est, t, partialTicks);
+                if (PetsUmbra.existe(est))
+                    PetsUmbra.desenharNoMundo(p, render.getMainModel().bipedHead, est, t, partialTicks, UmbraCosmetics.tamanhoDe(pet) / 100f);
                 else dragoes(p, pet, t, partialTicks);
             }
             if (!aura.isEmpty()) aura(aura, t);
