@@ -5,3 +5,23 @@
 #   (o arquivo seria minha_textura.png; use só letras minúsculas, números e _ no nome do arquivo)
 #   PNG quadrado em potência de 2 (16, 32, 64, 128, 256, 512...). Textura animada (.png.mcmeta) também funciona.
 # Linhas começando com # são ignoradas.
+folha_sombria | Folha Sombria
+mtn_dew | Mountain Dew
+folha_feliz | Folha Feliz
+folha_verde | Folha Verde
+maca_fofa | Maçã Fofa
+folha_rubra | Folha Rubra
+maca_rosa | Maçã Rosa
+maca_azul | Maçã Azul
+maca_laranja | Maçã Laranja
+eclipse | Eclipse
+maca_estilosa | Maçã Estilosa
+algodao_doce | Algodão Doce
+hamburguer | Hambúrguer
+maca_magenta | Maçã Magenta
+corinthians | Corinthians
+maca_branca | Maçã Branca
+maca_noturna | Maçã Noturna
+maca_halloween | Maçã Halloween
+maca_macabra | Maçã Macabra
+banana | Banana
