@@ -8,3 +8,6 @@
 #   Opcional: <nome>_capacete.png, <nome>_peitoral.png, <nome>_calca.png e <nome>_botas.png trocam os ícones no inventário.
 # Linhas começando com # são ignoradas.
 galaxia | Galáxia
+safira | Safira
+noite_roxa | Noite Roxa
+oceano | Oceano
