@@ -26,8 +26,8 @@ public abstract class MixinMainMenuSettings extends UScreen {
         boolean em = in(mx, my, BX, BY, BW, BH);
         float alvo = em ? 1f : 0f, passo = dt * 8f;
         umbra$anim = umbra$anim < alvo ? Math.min(alvo, umbra$anim + passo) : Math.max(alvo, umbra$anim - passo);
-        Draw.panel(BX, BY, BW, BH, BH / 2, Draw.mix(0xC00D0D15, 0xE02A2840, umbra$anim), Draw.mix(0x30FFFFFF, 0x998A7CFF, umbra$anim));
-        Draw.icon("gear", BX + 13, BY + 6, 12, 0xFFB7B0FF);
+        Draw.panel(BX, BY, BW, BH, BH / 2, Draw.mix(0xC015130F, 0xE0403B2F, umbra$anim), Draw.mix(0x30FFFFFF, 0x99FFD87C, umbra$anim));
+        Draw.icon("gear", BX + 13, BY + 6, 12, 0xFFFFE7B0);
         UFont.MEDIUM.middle("Client Settings", BX + 31, BY + BH / 2, 8.5f, Theme.TEXT);
     }
 

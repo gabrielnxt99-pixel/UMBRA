@@ -30,8 +30,8 @@ import java.util.Map;
  */
 public final class UmbraCosmeticsPanel {
 
-    private static final int ROXO = 0xFF8B3DFF, ROXO_CLARO = 0xFFB36BFF, ROXO_ESC = 0xFF2A1450, CARTAO = 0xFF140D24,
-            BORDA = 0xFF2E1E4D, TEXTO = 0xFFF2ECFF, CINZA = 0xFF9C90B8, APAGADO = 0xFF6B5F86;
+    private static final int ROXO = 0xFFFFC53D, ROXO_CLARO = 0xFFFFD36B, ROXO_ESC = 0xFF362C14, CARTAO = 0xFF18160F,
+            BORDA = 0xFF342C19, TEXTO = 0xFFFFF9EC, CINZA = 0xFFB8AC90, APAGADO = 0xFF867A5F;
 
     private static final String CAPAS = "capes", PELES = "skins";
     private static final String[] ABAS = {PELES, UmbraCosmetics.WINGS, UmbraCosmetics.AURA, UmbraCosmetics.HAT, UmbraCosmetics.ACC,
@@ -112,15 +112,16 @@ public final class UmbraCosmeticsPanel {
     // ---------------- previa (esquerda) ----------------
     private static void painelPrevia() {
         float x = L, y = T, w = prevW, h = Ht;
-        Draw.glow(x, y, w, h, 12, 0x558B3DFF);
-        Draw.panel(x, y, w, h, 12, 0xFF100A1E, 0xFF7A3FE0);
+        Draw.glow(x, y, w, h, 12, 0x55FFC53D);
+        Draw.panel(x, y, w, h, 12, 0xFF14120C, 0xFFE0B03F);
+        com.umbra.render.Draw.moldura(x, y, w, h, 12);
         String cat = ABAS[aba];
         long ms = System.currentTimeMillis();
         boolean asas = cat.equals(UmbraCosmetics.WINGS) && !UmbraCosmetics.meu(cat).isEmpty();
         float areaH = h - (asas ? 172 : 150), cx = x + w / 2f, pe = y + areaH;
 
-        anel(cx, pe - 4, w * 0.36f, 13, 0x998B3DFF, true);
-        anel(cx, y + areaH * 0.5f, w * 0.42f, 20, 0x668B3DFF, true);
+        anel(cx, pe - 4, w * 0.36f, 13, 0x99FFC53D, true);
+        anel(cx, y + areaH * 0.5f, w * 0.42f, 20, 0x66FFC53D, true);
         Minecraft mc = Minecraft.getMinecraft();
         if (cat.equals(PELES)) {
             previaPele(x, y, w, areaH, cx, pe, ms);
@@ -141,8 +142,8 @@ public final class UmbraCosmeticsPanel {
             UFont.REGULAR.center("Entre em um mundo", cx, y + areaH / 2f - 10, 14, CINZA);
             UFont.REGULAR.center("para ver a prévia", cx, y + areaH / 2f + 8, 14, CINZA);
         }
-        anel(cx, pe - 4, w * 0.36f, 13, 0xDDB36BFF, false);
-        anel(cx, y + areaH * 0.5f, w * 0.42f, 20, 0x88B36BFF, false);
+        anel(cx, pe - 4, w * 0.36f, 13, 0xDDFFD36B, false);
+        anel(cx, y + areaH * 0.5f, w * 0.42f, 20, 0x88FFD36B, false);
         float[][] br = {{0.12f, 0.1f}, {0.85f, 0.08f}, {0.92f, 0.4f}, {0.07f, 0.52f}, {0.9f, 0.7f}, {0.15f, 0.82f}, {0.5f, 0.05f}};
         for (int i = 0; i < br.length; i++) {
             float a = (float) (0.5 + 0.5 * Math.sin(ms / 400.0 + i * 1.7));
@@ -195,7 +196,7 @@ public final class UmbraCosmeticsPanel {
                 barCat = cat;
                 int tam = UmbraCosmetics.tamanho(cat);
                 float f = (tam - UmbraCosmetics.TAM_MIN) / (float) (UmbraCosmetics.TAM_MAX - UmbraCosmetics.TAM_MIN);
-                Draw.round(barX, barY + 4, barW, 5, 2.5f, 0xFF2A1F3D);
+                Draw.round(barX, barY + 4, barW, 5, 2.5f, 0xFF29261D);
                 Draw.round(barX, barY + 4, barW * f, 5, 2.5f, ROXO);
                 Draw.circle(barX + barW * f, barY + 6.5f, 6, 0xFFFFFFFF);
                 UFont.MEDIUM.draw(tam + "%", barX + barW + 8, sy, 12, TEXTO);
@@ -211,11 +212,11 @@ public final class UmbraCosmeticsPanel {
         // Equipar / Desequipar
         boolean podeEquipar = selecionado != null && !selecionado.equals(equipadoId(cat) == null ? "" : equipadoId(cat));
         boolean emE = in(mxv, myv, x + 12, by, bw, 36);
-        if (podeEquipar) Draw.glow(x + 12, by, bw, 36, 8, 0x558B3DFF);
-        Draw.panel(x + 12, by, bw, 36, 10, podeEquipar ? (emE ? 0xFF9B55FF : 0xFF6E2FE0) : 0xFF2A1F40, 0xFFB36BFF);
+        if (podeEquipar) Draw.glow(x + 12, by, bw, 36, 8, 0x55FFC53D);
+        Draw.panel(x + 12, by, bw, 36, 10, podeEquipar ? (emE ? 0xFFFFCC55 : 0xFFE0AB2F) : 0xFF2C271E, 0xFFFFD36B);
         botaoConteudo(x + 12, by, bw, "check", "Equipar", 0xFFFFFFFF);
         boolean temEq = equipado(cat), emD = in(mxv, myv, x + 18 + bw, by, bw, 36);
-        Draw.panel(x + 18 + bw, by, bw, 36, 10, emD && temEq ? 0xFF1E1236 : 0xFF120B21, temEq ? 0xFF5B4A80 : 0xFF2E2445);
+        Draw.panel(x + 18 + bw, by, bw, 36, 10, emD && temEq ? 0xFF252016 : 0xFF16140E, temEq ? 0xFF80704A : 0xFF2F2B22);
         botaoConteudo(x + 18 + bw, by, bw, "refresh", "Desequipar", temEq ? TEXTO : APAGADO);
     }
 
@@ -234,7 +235,9 @@ public final class UmbraCosmeticsPanel {
 
     private static void painelDireito() {
         float x = dirX(), y = T, w = L + Wd - x, h = Ht;
-        Draw.panel(x, y, w, h, 12, 0xFF0F0A1C, 0xFF3B2266);
+        Draw.panel(x, y, w, h, 12, 0xFF13110C, 0xFF665222);
+        Draw.moldura(x, y, w, h, 12);
+        Draw.divisor(x + 16, y + 61, w - 32, 0x77F2C94C);
 
         // cabecalho
         Draw.icon("shirt", x + 18, y + 16, 36, ROXO_CLARO);
@@ -242,7 +245,7 @@ public final class UmbraCosmeticsPanel {
         UFont.SEMIBOLD.draw("Cosmetics", x + 64, y + 14, 22, 0xFFFFFFFF);
         UFont.REGULAR.draw(UFont.REGULAR.trim("Personalize seu personagem com estilos únicos!", 12, sx - (x + 64) - 12),
                 x + 64, y + 41, 12, CINZA);
-        Draw.panel(sx, sy, sw, 30, 15, 0xFF0B0716, buscaAtiva ? ROXO : 0xFF3B2A5E);
+        Draw.panel(sx, sy, sw, 30, 15, 0xFF0F0D09, buscaAtiva ? ROXO : 0xFF5E4E2A);
         Draw.icon("search", sx + 12, sy + 8, 14, CINZA);
         String t = busca.isEmpty() && !buscaAtiva ? "Pesquisar cosméticos..." :
                 busca + (buscaAtiva && (System.currentTimeMillis() / 500) % 2 == 0 ? "|" : "");
@@ -256,10 +259,10 @@ public final class UmbraCosmeticsPanel {
             float px = x + 16 + i * (pw + pg);
             boolean sel = aba == i, em = in(mxv, myv, px, py, pw, 32);
             if (sel) {
-                Draw.glow(px, py, pw, 32, 6, 0x558B3DFF);
-                Draw.panel(px, py, pw, 32, 16, 0xFF6E2FE0, 0xFFB36BFF);
+                Draw.glow(px, py, pw, 32, 6, 0x55FFC53D);
+                Draw.panel(px, py, pw, 32, 16, 0xFFE0AB2F, 0xFFFFD36B);
             } else {
-                Draw.panel(px, py, pw, 32, 16, em ? 0xFF1E1236 : 0xFF140D24, 0xFF2E1E4D);
+                Draw.panel(px, py, pw, 32, 16, em ? 0xFF252016 : 0xFF18160F, 0xFF342C19);
             }
             String nome = NOME.get(ABAS[i]);
             float fs = Math.max(9f, Math.min(12f, 12f * (pw - 14) / UFont.MEDIUM.width(nome, 12)));
@@ -267,10 +270,10 @@ public final class UmbraCosmeticsPanel {
             boolean cabeIcone = todosIcones;
             float ix = px + (pw - (cabeIcone ? total : tw)) / 2f;
             if (cabeIcone) {
-                Draw.icon(ICONE.get(ABAS[i]), ix, py + 9, 14, sel ? 0xFFFFFFFF : ROXO_CLARO);
+                Draw.icon(ICONE.get(ABAS[i]), ix, py + 9, 14, sel ? 0xFF1A1408 : ROXO_CLARO);
                 ix += 18;
             }
-            UFont.MEDIUM.middle(nome, ix, py + 16, fs, sel ? 0xFFFFFFFF : TEXTO);
+            UFont.MEDIUM.middle(nome, ix, py + 16, fs, sel ? 0xFF1A1408 : TEXTO);
             if (equipado(ABAS[i]) && !sel) Draw.circle(px + pw - 10, py + 9, 3, 0xFF3DDC84);
         }
 
@@ -294,8 +297,8 @@ public final class UmbraCosmeticsPanel {
             tesoura(gx - 4, gy, gw + 8, gh);
             boolean sel = it[0].equals(selecionado), isEq = it[0].equals(eq);
             boolean em = in(mxv, myv, cx, cy, cw, ch) && in(mxv, myv, gx, gy, gw, gh);
-            if (sel) Draw.glow(cx, cy, cw, ch, 8, 0x668B3DFF);
-            Draw.panel(cx, cy, cw, ch, 10, em && !sel ? 0xFF1C1233 : CARTAO, sel ? 0xFFD0A8FF : (em ? 0xFF4A3478 : BORDA));
+            if (sel) Draw.glow(cx, cy, cw, ch, 8, 0x66FFC53D);
+            Draw.panel(cx, cy, cw, ch, 10, em && !sel ? 0xFF231F15 : CARTAO, sel ? 0xFFFFE5A8 : (em ? 0xFF786434 : BORDA));
 
             // imagem do item (recortada no cartao)
             float ih = ch - 24;
@@ -307,16 +310,16 @@ public final class UmbraCosmeticsPanel {
             UFont.MEDIUM.center(nome, cx + cw / 2f, cy + ch - (isEq ? 31 : 20), 12, TEXTO);
             if (isEq && !it[0].isEmpty()) {
                 float tw = UFont.MEDIUM.width("Equipado", 11) + 14;
-                Draw.round(cx + (cw - tw) / 2f, cy + ch - 16, tw, 14, 5, 0xFF6E2FE0);
+                Draw.round(cx + (cw - tw) / 2f, cy + ch - 16, tw, 14, 5, 0xFFE0AB2F);
                 UFont.MEDIUM.center("Equipado", cx + cw / 2f, cy + ch - 14, 11, 0xFFFFFFFF);
-                Draw.circle(cx + cw - 13, cy + 13, 9, 0xFFB36BFF);
+                Draw.circle(cx + cw - 13, cy + 13, 9, 0xFFFFD36B);
                 Draw.icon("check", cx + cw - 19, cy + 7, 12, 0xFFFFFFFF);
             }
         }
         semTesoura();
         if (scrollMax > 0) {
             float bh = Math.max(24, gh * gh / (gh + scrollMax)), by = gy + (gh - bh) * (scroll / scrollMax);
-            Draw.round(gx + gw + 3, by, 4, bh, 2, 0xFF6E2FE0);
+            Draw.round(gx + gw + 3, by, 4, bh, 2, 0xFFE0AB2F);
         }
 
         // skins: adicionar / abrir pasta / recarregar
@@ -375,14 +378,14 @@ public final class UmbraCosmeticsPanel {
 
     private static void pilulaEscolha(float x, float y, float w, String t, boolean sel) {
         boolean em = in(mxv, myv, x, y, w, 20);
-        Draw.panel(x, y, w, 20, 10, sel ? 0xFF6E2FE0 : (em ? 0xFF1E1236 : 0xFF120B21), sel ? 0xFFB36BFF : 0xFF3B2A5E);
+        Draw.panel(x, y, w, 20, 10, sel ? 0xFFE0AB2F : (em ? 0xFF252016 : 0xFF16140E), sel ? 0xFFFFD36B : 0xFF5E4E2A);
         UFont.MEDIUM.center(t, x + w / 2f, y + 5, 11, sel ? 0xFFFFFFFF : TEXTO);
     }
 
     private static void botaoRodape(float x, float y, float w, String icone, String t, boolean destaque) {
         boolean em = in(mxv, myv, x, y, w, 32);
-        if (destaque) Draw.panel(x, y, w, 32, 10, em ? 0xFF9B55FF : 0xFF6E2FE0, 0xFFB36BFF);
-        else Draw.panel(x, y, w, 32, 10, em ? 0xFF1E1236 : 0xFF140D24, 0xFF3B2A5E);
+        if (destaque) Draw.panel(x, y, w, 32, 10, em ? 0xFFFFCC55 : 0xFFE0AB2F, 0xFFFFD36B);
+        else Draw.panel(x, y, w, 32, 10, em ? 0xFF252016 : 0xFF18160F, 0xFF5E4E2A);
         float tw = UFont.MEDIUM.width(t, 12), sx = x + (w - tw - 20) / 2f;
         Draw.icon(icone, sx, y + 9, 14, destaque ? 0xFFFFFFFF : ROXO_CLARO);
         UFont.MEDIUM.middle(t, sx + 20, y + 16, 12, 0xFFFFFFFF);
@@ -469,13 +472,13 @@ public final class UmbraCosmeticsPanel {
         UFont.REGULAR.center("Arraste para girar", cx, y + 12, 11, APAGADO);
         float bx = x + w - 34, by = y + 8;
         boolean em = in(mxv, myv, bx, by, 24, 24);
-        Draw.panel(bx, by, 24, 24, 12, animando ? 0xFF6E2FE0 : (em ? 0xFF1E1236 : 0xFF140D24), animando ? 0xFFB36BFF : 0xFF3B2A5E);
+        Draw.panel(bx, by, 24, 24, 12, animando ? 0xFFE0AB2F : (em ? 0xFF252016 : 0xFF18160F), animando ? 0xFFFFD36B : 0xFF5E4E2A);
         Draw.icon("run", bx + 5, by + 5, 14, animando ? 0xFFFFFFFF : ROXO_CLARO);
     }
 
     private static void pilulaPequena(float x, float y, float w, String t, int cor) {
         boolean em = in(mxv, myv, x, y, w, 18);
-        Draw.panel(x, y, w, 18, 9, em ? 0xFF1E1236 : 0xFF120B21, 0xFF3B2A5E);
+        Draw.panel(x, y, w, 18, 9, em ? 0xFF252016 : 0xFF16140E, 0xFF5E4E2A);
         UFont.MEDIUM.center(t, x + w / 2f, y + 4, 11, cor);
     }
 
@@ -483,7 +486,7 @@ public final class UmbraCosmeticsPanel {
     private static void imagem(String cat, String id, float x, float y, float w, float h, boolean em) {
         float cx = x + w / 2f;
         if (id.isEmpty()) {
-            Draw.icon("close", cx - 18, y + h / 2f - 16, 36, 0xFF8A80A6);
+            Draw.icon("close", cx - 18, y + h / 2f - 16, 36, 0xFFA69B80);
             return;
         }
         if (cat.equals(CAPAS)) {
@@ -492,7 +495,7 @@ public final class UmbraCosmeticsPanel {
         }
         if (cat.equals(PELES)) {
             ResourceLocation tex = Umbra.skins().texture(id);
-            if (tex == null) { Draw.icon("user", cx - 20, y + h / 2f - 22, 40, 0xFF8A80A6); return; }
+            if (tex == null) { Draw.icon("user", cx - 20, y + h / 2f - 22, 40, 0xFFA69B80); return; }
             float ph = h * 0.8f;
             float ang = 28f + (em ? (System.currentTimeMillis() % 6000) / 6000f * 360f : 0f);
             BonecoSkin.desenhar(tex, Umbra.skins().slim(id), null, cx, y + (h + ph) / 2f + 1, ph, ang, 10f, BonecoSkin.Pose.parado());

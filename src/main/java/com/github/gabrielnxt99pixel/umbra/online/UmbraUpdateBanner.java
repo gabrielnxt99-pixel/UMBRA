@@ -41,7 +41,7 @@ public class UmbraUpdateBanner {
 
     private static void botao(FontRenderer f, int x, int y, int w, String txt, int cor, int mx, int my) {
         boolean em = dentro(mx, my, x, y, w, H_BTN);
-        Gui.drawRect(x, y, x + w, y + H_BTN, em ? 0xFF8A5CD6 : cor);
+        Gui.drawRect(x, y, x + w, y + H_BTN, em ? 0xFFD6B15C : cor);
         f.drawStringWithShadow(txt, x + (w - f.getStringWidth(txt)) / 2, y + 3, 0xFFFFFF);
     }
 
@@ -60,21 +60,21 @@ public class UmbraUpdateBanner {
         int x = x0(), y = y0(e.gui);
 
         if (UmbraUpdater.novaBuild > 0 && UmbraUpdater.mostrarAviso) {
-            Gui.drawRect(x, y, x + W, y + 34, 0xE0120A1F);
-            Gui.drawRect(x, y, x + 2, y + 34, 0xFF8A5CD6);
+            Gui.drawRect(x, y, x + W, y + 34, 0xE01F1B10);
+            Gui.drawRect(x, y, x + 2, y + 34, 0xFFD6B15C);
             f.drawStringWithShadow(EnumChatFormatting.LIGHT_PURPLE + "Build " + UmbraUpdater.novaBuild + " disponivel"
                     + EnumChatFormatting.GRAY + " (voce: " + UmbraUpdater.minhaBuild() + ")", x + 6, y + 4, 0xFFFFFF);
-            botao(f, x + 6, y + 17, 104, UmbraUpdater.pronto ? "Atualizar agora" : "Baixando...", 0xFF6B2FB3, e.mouseX, e.mouseY);
-            botao(f, x + 114, y + 17, 56, "GitHub", 0xFF2A1547, e.mouseX, e.mouseY);
+            botao(f, x + 6, y + 17, 104, UmbraUpdater.pronto ? "Atualizar agora" : "Baixando...", 0xFFB38B2F, e.mouseX, e.mouseY);
+            botao(f, x + 114, y + 17, 56, "GitHub", 0xFF473C24, e.mouseX, e.mouseY);
         } else {
-            botao(f, x, y + 21, W, "Build " + UmbraUpdater.minhaBuild() + "  |  Verificar atualizacao", 0xCC2A1547, e.mouseX, e.mouseY);
+            botao(f, x, y + 21, W, "Build " + UmbraUpdater.minhaBuild() + "  |  Verificar atualizacao", 0xCC473C24, e.mouseX, e.mouseY);
         }
 
         // resultado da verificacao (logo acima)
         String s = UmbraUpdater.status;
         if (s != null && System.currentTimeMillis() <= UmbraUpdater.statusAte) {
             int w = f.getStringWidth(s) + 10;
-            Gui.drawRect(x, y - 15, x + w, y - 2, 0xE0120A1F);
+            Gui.drawRect(x, y - 15, x + w, y - 2, 0xE01F1B10);
             f.drawStringWithShadow(s, x + 5, y - 12, 0xFFFFFF);
         }
     }
