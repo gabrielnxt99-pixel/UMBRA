@@ -1,5 +1,6 @@
 package com.github.gabrielnxt99pixel.umbra;
 
+import com.github.gabrielnxt99pixel.umbra.online.UmbraAdminCommand;
 import com.github.gabrielnxt99pixel.umbra.online.UmbraChatCommand;
 import com.github.gabrielnxt99pixel.umbra.online.UmbraOnline;
 import com.github.gabrielnxt99pixel.umbra.online.UmbraUpdateBanner;
@@ -28,6 +29,7 @@ public class UmbraMod {
         Minecraft mc = Minecraft.getMinecraft();
         ClientCommandHandler.instance.registerCommand(new UmbraChatCommand());
         ClientCommandHandler.instance.registerCommand(new UmbraUpdateCommand());
+        ClientCommandHandler.instance.registerCommand(new UmbraAdminCommand());
         MinecraftForge.EVENT_BUS.register(this);
         MinecraftForge.EVENT_BUS.register(new UmbraUpdateBanner());
         UmbraCosmeticsHooks.iniciar();

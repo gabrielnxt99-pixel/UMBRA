@@ -4,3 +4,7 @@ run/
 build/
 .gradle/
 
+
+# chave de admin do UMBRA (fica so no PC de quem fez /ub login)
+config/umbra-admin.txt
+**/umbra-admin.txt

@@ -44,40 +44,122 @@ public final class UmbraOnline {
     private static boolean encerrado = false;
     private static final Timer timer = new Timer("UMBRA-Online", true);
 
+    /** Codigos de fechamento que o Worker usa: banido (nao reconecta) e kick (espera 2 minutos). */
+    private static final int FECHA_BANIDO = 4003, FECHA_KICK = 4001;
+    private static final long ESPERA_NORMAL = 10000L, ESPERA_KICK = 120000L;
+
+    /** true depois de receber "banned": nao reconecta mais e as funcoes online ficam desligadas */
+    private static volatile boolean banido = false;
+    /** espera da proxima reconexao (vira 2 minutos depois de um kick) */
+    private static volatile long proximaEspera = ESPERA_NORMAL;
+
     private UmbraOnline() {}
 
     /** Chame depois que o jogo abrir, ex.: conectar(Minecraft.getMinecraft().getSession().getUsername()) */
     public static synchronized void conectar(String nome) {
         meuNome = nome;
+        if (banido) return; // banido: nao conecta de novo nesta sessao
         encerrado = false;
         try {
             String capa = UmbraCapes.selecionada();
             if (capa == null) capa = "";
             capaEnviada = capa;
             URI uri = new URI(ENDERECO + "?name=" + URLEncoder.encode(nome, "UTF-8")
-                    + "&cape=" + URLEncoder.encode(capa, "UTF-8"));
+                    + "&cape=" + URLEncoder.encode(capa, "UTF-8")
+                    + "&iid=" + URLEncoder.encode(UmbraAdmin.idInstalacao(), "UTF-8"));
             conexao = new WebSocketClient(uri) {
                 @Override public void onOpen(ServerHandshake h) {
+                    if (this != conexao) return;
+                    proximaEspera = ESPERA_NORMAL;
                     enviarCosmeticos();
                     skinEnviada = -2; // manda a skin de novo nesta conexao
                     atualizarMinhaSkin();
                     mostrar(EnumChatFormatting.DARK_PURPLE + "[UMBRA] " + EnumChatFormatting.GRAY + "Conectado ao chat do UMBRA.");
                 }
-                @Override public void onMessage(String msg) { tratar(msg); }
+                @Override public void onMessage(String msg) {
+                    if (this == conexao) tratar(msg);
+                }
                 @Override public void onClose(int code, String reason, boolean remote) {
+                    if (this != conexao) return; // conexao antiga (ex.: trocada pelo /ub login): ignora
                     ONLINE.clear();
                     ONLINE_LOWER.clear();
                     CAPAS.clear();
                     UmbraSkins.limpar();
+                    if (code == FECHA_BANIDO) {
+                        // caso a mensagem "banned" nao tenha chegado antes do fechamento
+                        foiBanido(reason != null && reason.startsWith("banido: ") ? reason.substring(8) : reason);
+                        return;
+                    }
+                    if (code == FECHA_KICK) proximaEspera = ESPERA_KICK;
                     reconectarDepois();
                 }
                 @Override public void onError(Exception ex) { /* onClose e chamado em seguida */ }
             };
+            // a chave de admin vai no cabecalho do WebSocket, nunca na URL
+            String chave = UmbraAdmin.chave();
+            if (chave != null) conexao.addHeader("X-Umbra-Key", chave);
             conexao.setConnectionLostTimeout(60); // manda ping a cada 60s
             conexao.connect();
         } catch (Exception e) {
             reconectarDepois();
         }
+    }
+
+    /** Depois do /ub login: fecha a conexao atual e abre outra ja mandando a chave salva. */
+    public static synchronized void reconectar() {
+        if (meuNome == null) meuNome = Minecraft.getMinecraft().getSession().getUsername();
+        banido = false; // admin entra mesmo se o IP estiver banido; se nao for admin, o Worker recusa de novo
+        proximaEspera = ESPERA_NORMAL;
+        WebSocketClient velha = conexao;
+        conexao = null;
+        if (velha != null) {
+            try { velha.close(); } catch (Exception ignored) {}
+        }
+        conectar(meuNome);
+    }
+
+    /** true se este client foi banido do UMBRA (as funcoes online ficam desligadas) */
+    public static boolean estaBanido() {
+        return banido;
+    }
+
+    /** Recebeu "banned": avisa, para de reconectar e desliga chat, lista online, cosmeticos e texturas dos outros. */
+    private static synchronized void foiBanido(String motivo) {
+        if (banido) return;
+        banido = true;
+        encerrado = true;
+        ONLINE.clear();
+        ONLINE_LOWER.clear();
+        CAPAS.clear();
+        UmbraSkins.limpar();
+        try {
+            com.github.gabrielnxt99pixel.umbra.cosmetics.UmbraCosmetics.receber(new JsonObject());
+        } catch (Throwable ignored) {}
+        if (motivo == null || motivo.trim().isEmpty()) motivo = "sem motivo";
+        mostrar(EnumChatFormatting.DARK_PURPLE + "[UMBRA] " + EnumChatFormatting.RED + "Você foi banido do UMBRA: " + motivo);
+        WebSocketClient c = conexao;
+        if (c != null) {
+            try { c.close(); } catch (Exception ignored) {}
+        }
+    }
+
+    /** Manda um comando de admin para o Worker (que confere a permissao e responde com "admin_resp"). */
+    public static void enviarAdmin(String cmd, String nick, String motivo, String texto) {
+        if (banido) {
+            mostrar(EnumChatFormatting.DARK_PURPLE + "[UMBRA] " + EnumChatFormatting.RED + "Você está banido do UMBRA.");
+            return;
+        }
+        if (conexao == null || !conexao.isOpen()) {
+            mostrar(EnumChatFormatting.DARK_PURPLE + "[UMBRA] " + EnumChatFormatting.RED + "Sem conexão com o UMBRA.");
+            return;
+        }
+        JsonObject o = new JsonObject();
+        o.addProperty("type", "admin");
+        o.addProperty("cmd", cmd);
+        if (nick != null) o.addProperty("nick", nick);
+        if (motivo != null && !motivo.isEmpty()) o.addProperty("reason", motivo);
+        if (texto != null) o.addProperty("text", texto);
+        conexao.send(o.toString());
     }
 
     /** true se esse nick esta na lista de amigos do UMBRA Client */
@@ -140,6 +222,10 @@ public final class UmbraOnline {
     }
 
     public static void enviarChat(String texto) {
+        if (banido) {
+            mostrar(EnumChatFormatting.RED + "[UMBRA] Você está banido do UMBRA.");
+            return;
+        }
         if (conexao == null || !conexao.isOpen()) {
             mostrar(EnumChatFormatting.RED + "[UMBRA] Sem conexao com o chat.");
             return;
@@ -156,16 +242,46 @@ public final class UmbraOnline {
     }
 
     private static void reconectarDepois() {
-        if (encerrado || meuNome == null) return;
+        if (encerrado || banido || meuNome == null) return;
+        long espera = proximaEspera;
         timer.schedule(new TimerTask() {
-            @Override public void run() { if (!encerrado) conectar(meuNome); }
-        }, 10000);
+            @Override public void run() { if (!encerrado && !banido) conectar(meuNome); }
+        }, espera);
     }
 
     private static void tratar(String bruto) {
         JsonObject o;
         try { o = new JsonParser().parse(bruto).getAsJsonObject(); } catch (Exception e) { return; }
         String tipo = o.has("type") ? o.get("type").getAsString() : "";
+
+        // ---------- admin e banimento ----------
+        if ("banned".equals(tipo)) {
+            foiBanido(texto(o, "reason"));
+            return;
+        }
+        if ("kicked".equals(tipo)) {
+            proximaEspera = ESPERA_KICK;
+            mostrar(EnumChatFormatting.DARK_PURPLE + "[UMBRA] " + EnumChatFormatting.RED + "Você foi desconectado por um admin: "
+                    + texto(o, "reason") + EnumChatFormatting.GRAY + " (reconectando em 2 minutos)");
+            return;
+        }
+        if ("admin_ok".equals(tipo)) {
+            mostrar(EnumChatFormatting.DARK_PURPLE + "[UMBRA] " + EnumChatFormatting.GREEN + "Conectado como admin.");
+            return;
+        }
+        if ("admin_invalido".equals(tipo)) {
+            mostrar(EnumChatFormatting.DARK_PURPLE + "[UMBRA] " + EnumChatFormatting.RED + "Chave de admin inválida");
+            return;
+        }
+        if ("admin_resp".equals(tipo)) {
+            boolean ok = o.has("ok") && o.get("ok").getAsBoolean();
+            mostrar(EnumChatFormatting.DARK_PURPLE + "[UMBRA] " + (ok ? EnumChatFormatting.GREEN : EnumChatFormatting.RED) + texto(o, "text"));
+            return;
+        }
+        if ("anuncio".equals(tipo)) {
+            mostrar(EnumChatFormatting.DARK_PURPLE + "[UMBRA] " + EnumChatFormatting.GOLD + "[Anúncio] " + EnumChatFormatting.YELLOW + texto(o, "text"));
+            return;
+        }
 
         if (o.has("online")) {
             JsonArray arr = o.getAsJsonArray("online");
@@ -221,6 +337,10 @@ public final class UmbraOnline {
                     + EnumChatFormatting.WHITE + o.get("name").getAsString()
                     + EnumChatFormatting.GRAY + ": " + o.get("text").getAsString());
         }
+    }
+
+    private static String texto(JsonObject o, String campo) {
+        return o.has(campo) && !o.get(campo).isJsonNull() ? o.get(campo).getAsString() : "";
     }
 
     /** Mensagens chegam numa thread de rede; o chat do Minecraft so pode ser mexido na thread principal. */
