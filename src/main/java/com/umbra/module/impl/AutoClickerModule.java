@@ -14,7 +14,8 @@ import org.lwjgl.input.Mouse;
 import java.util.Random;
 
 /**
- * Hold the left or right mouse button to keep clicking at the chosen CPS.
+ * Hold the left or right mouse button to keep clicking at the chosen CPS, on everything you aim at (air, players,
+ * mobs). The 1.8 miss delay is cleared before each left click, so swinging at air never blocks the next hit.
  * Each click goes through the normal attack / use key, so it does exactly what a real click does.
  */
 public final class AutoClickerModule extends Module implements ModuleManager.Frame {
@@ -60,7 +61,10 @@ public final class AutoClickerModule extends Module implements ModuleManager.Fra
                 heldLeft = true; // the press itself already clicked once
                 nextLeft = now + interval(LEFT_CPS);
             } else if (now >= nextLeft) {
-                if (canAttack()) click(mc.gameSettings.keyBindAttack, 0);
+                if (canAttack()) {
+                    noMissDelay(); // clicar no ar nao pode travar o proximo hit
+                    click(mc.gameSettings.keyBindAttack, 0);
+                }
                 nextLeft = advance(nextLeft, now, LEFT_CPS);
             }
         } else {
@@ -77,6 +81,31 @@ public final class AutoClickerModule extends Module implements ModuleManager.Fra
             }
         } else {
             heldRight = false;
+        }
+    }
+
+    // No 1.8, clicar no ar trava os ataques por 10 ticks (leftClickCounter). Zera antes de cada clique
+    // para o proximo hit sair na hora quando a mira passar num jogador.
+    private static java.lang.reflect.Field missDelay;
+    private static boolean missDelayLooked;
+
+    private void noMissDelay() {
+        if (!missDelayLooked) {
+            missDelayLooked = true;
+            for (String name : new String[]{"leftClickCounter", "field_71429_W"}) {
+                try {
+                    java.lang.reflect.Field f = net.minecraft.client.Minecraft.class.getDeclaredField(name);
+                    f.setAccessible(true);
+                    missDelay = f;
+                    break;
+                } catch (Throwable ignored) {
+                }
+            }
+        }
+        if (missDelay == null) return;
+        try {
+            missDelay.setInt(mc, 0);
+        } catch (Throwable ignored) {
         }
     }
 
