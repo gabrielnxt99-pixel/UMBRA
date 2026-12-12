@@ -11,3 +11,7 @@ galaxia | Galáxia
 safira | Safira
 noite_roxa | Noite Roxa
 oceano | Oceano
+veneno | Veneno
+sombra | Sombra
+carmim | Carmim
+magenta | Magenta
