@@ -1,0 +1,7 @@
+# UMBRA - aba Textures - Ender Pearl (na mão e jogada)
+# Para adicionar uma variante: coloque o PNG nesta pasta e escreva uma linha aqui. Nada de código.
+#   arquivo | Nome que aparece no menu
+#   exemplo:  minha_textura | Minha Textura
+#   (o arquivo seria minha_textura.png; use só letras minúsculas, números e _ no nome do arquivo)
+#   PNG quadrado em potência de 2 (16, 32, 64, 128, 256, 512...). Textura animada (.png.mcmeta) também funciona.
+# Linhas começando com # são ignoradas.

@@ -1,0 +1,8 @@
+# UMBRA - aba Textures - Armadura de diamante
+# Para adicionar uma variante: coloque o PNG nesta pasta e escreva uma linha aqui. Nada de código.
+#   arquivo | Nome que aparece no menu
+#   exemplo:  minha_textura | Minha Textura
+#   (o arquivo seria minha_textura.png; use só letras minúsculas, números e _ no nome do arquivo)
+#   Cada variante precisa de DOIS arquivos: <nome>_layer_1.png (capacete, peitoral, botas) e <nome>_layer_2.png (calça),
+#   no mesmo formato da armadura do Minecraft (64x32, 128x64, 256x128...). Na lista vai só o <nome>.
+# Linhas começando com # são ignoradas.

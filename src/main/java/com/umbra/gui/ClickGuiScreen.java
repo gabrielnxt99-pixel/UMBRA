@@ -28,9 +28,11 @@ import java.util.List;
 /** The in-game client menu (Right Shift). Clickable areas are recorded while drawing, so layout and clicks always match. */
 public final class ClickGuiScreen extends UScreen {
 
-    private static final String[] TABS = {"Modules", "HUD Editor", "Cosmetics", "FPS Boost", "Friends", "Profiles", "Configs", "Settings"};
-    private static final String[] TAB_ICONS = {"cube", "monitor", "cape", "bolt", "users", "user", "file", "gear"};
-    private static final int T_MODULES = 0, T_HUD = 1, T_COSMETICS = 2, T_FPS = 3, T_FRIENDS = 4, T_PROFILES = 5, T_CONFIGS = 6, T_SETTINGS = 7;
+    private static final String[] TABS = {"Modules", "HUD Editor", "Cosmetics", "FPS Boost", "Friends", "Profiles", "Configs", "Settings", "Textures"};
+    private static final String[] TAB_ICONS = {"cube", "monitor", "cape", "bolt", "users", "user", "file", "gear", "image"};
+    private static final int T_MODULES = 0, T_HUD = 1, T_COSMETICS = 2, T_FPS = 3, T_FRIENDS = 4, T_PROFILES = 5, T_CONFIGS = 6, T_SETTINGS = 7, T_TEXTURES = 8;
+    /** ordem na barra: Textures logo depois de Cosmetics (os indices continuam os mesmos para os mixins) */
+    private static final int[] TAB_ORDER = {T_MODULES, T_HUD, T_COSMETICS, T_TEXTURES, T_FPS, T_FRIENDS, T_PROFILES, T_CONFIGS, T_SETTINGS};
     private static final float CARD_H = 54;
 
     private static int tab;
@@ -179,6 +181,9 @@ public final class ClickGuiScreen extends UScreen {
             case T_SETTINGS:
                 drawSettings();
                 break;
+            case T_TEXTURES:
+                com.github.gabrielnxt99pixel.umbra.texturas.UmbraTexturasPanel.desenhar(x0 + 20, bodyTop, W - 40, bodyBottom - 6 - bodyTop, mx, my, k);
+                break;
             default:
                 break;
         }
@@ -200,8 +205,9 @@ public final class ClickGuiScreen extends UScreen {
     private void drawTabs() {
         float tx = x0 + (W - TABS.length * tabW) / 2f, ty = y0 + 74;
         Draw.panel(tx - 6, ty - 4, TABS.length * tabW + 12, 36, 18, 0x80181612, 0x1FFFFFFF);
-        for (int i = 0; i < TABS.length; i++) {
-            float x = tx + i * tabW;
+        for (int slot = 0; slot < TAB_ORDER.length; slot++) {
+            int i = TAB_ORDER[slot];
+            float x = tx + slot * tabW;
             boolean h = hover(x, ty, tabW, 28);
             if (i == tab) {
                 Draw.glow(x + 10, ty + 24, tabW - 20, 4, 8, 0x90FFD36C);
@@ -826,6 +832,7 @@ public final class ClickGuiScreen extends UScreen {
 
     @Override
     protected void click(float x, float y, int button) {
+        if (tab == T_TEXTURES && binding == null && com.github.gabrielnxt99pixel.umbra.texturas.UmbraTexturasPanel.clicar(x, y, button)) return;
         if (binding != null) {
             if (button >= 2) setBind(button - 100);
             else binding = null;
@@ -853,6 +860,7 @@ public final class ClickGuiScreen extends UScreen {
 
     @Override
     protected void drag(float x, float y) {
+        if (tab == T_TEXTURES) com.github.gabrielnxt99pixel.umbra.texturas.UmbraTexturasPanel.arrastar(x, y);
         if (dragging == null) return;
         dragging.set(dragging.min + (dragging.max - dragging.min) * Math.max(0f, Math.min(1f, (x - dragX) / dragW)));
         Umbra.config().markDirty();
@@ -860,6 +868,7 @@ public final class ClickGuiScreen extends UScreen {
 
     @Override
     protected void release(float x, float y, int button) {
+        if (tab == T_TEXTURES) com.github.gabrielnxt99pixel.umbra.texturas.UmbraTexturasPanel.soltar(x, y);
         dragging = null;
     }
 
@@ -872,6 +881,8 @@ public final class ClickGuiScreen extends UScreen {
             friendScroll = Math.max(0, Math.min(friendMax, friendScroll - dir * 24));
         } else if (tab == T_COSMETICS) {
             capeScroll = Math.max(0, Math.min(capeMax, capeScroll - dir * 30));
+        } else if (tab == T_TEXTURES) {
+            com.github.gabrielnxt99pixel.umbra.texturas.UmbraTexturasPanel.rolar(dir);
         } else if (tab == T_FPS) {
             fpsScroll = Math.max(0, Math.min(fpsMax, fpsScroll - dir * 24));
         }
@@ -885,6 +896,7 @@ public final class ClickGuiScreen extends UScreen {
             else if (code != 0) setBind(code);
             return;
         }
+        if (tab == T_TEXTURES && com.github.gabrielnxt99pixel.umbra.texturas.UmbraTexturasPanel.tecla(c, code)) return;
         if (code == Keyboard.KEY_RETURN && tab == T_FRIENDS && isFocused(friendField)) {
             addFriend();
             return;

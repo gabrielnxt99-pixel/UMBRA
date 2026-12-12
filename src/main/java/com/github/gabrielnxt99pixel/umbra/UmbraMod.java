@@ -14,6 +14,8 @@ import net.minecraftforge.fml.common.ModContainer;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.event.FMLInitializationEvent;
 import net.minecraftforge.fml.common.event.FMLPostInitializationEvent;
+import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
+import com.github.gabrielnxt99pixel.umbra.texturas.UmbraTexturas;
 import com.github.gabrielnxt99pixel.umbra.cosmetics.UmbraCosmeticsHooks;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
@@ -23,6 +25,12 @@ import net.minecraftforge.fml.common.gameevent.TickEvent;
 public class UmbraMod {
 
     private int ticks = 0;
+
+    @Mod.EventHandler
+    public void preInit(FMLPreInitializationEvent event) {
+        // aba Textures: precisa estar ouvindo antes do atlas ser montado
+        UmbraTexturas.iniciar();
+    }
 
     @Mod.EventHandler
     public void init(FMLInitializationEvent event) {

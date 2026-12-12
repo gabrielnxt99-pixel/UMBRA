@@ -1,0 +1,8 @@
+# UMBRA - aba Textures - Poção (só a de beber)
+# Para adicionar uma variante: coloque o PNG nesta pasta e escreva uma linha aqui. Nada de código.
+#   arquivo | Nome que aparece no menu
+#   exemplo:  minha_textura | Minha Textura
+#   (o arquivo seria minha_textura.png; use só letras minúsculas, números e _ no nome do arquivo)
+#   O PNG é a garrafa (com o meio transparente): o líquido colorido do jogo continua aparecendo por baixo.
+#   Opcional: <nome>_overlay.png troca também o líquido (pinte em tons de cinza, o jogo colore pela poção).
+# Linhas começando com # são ignoradas.
