@@ -5,3 +5,16 @@
 #   (o arquivo seria minha_textura.png; use só letras minúsculas, números e _ no nome do arquivo)
 #   PNG quadrado em potência de 2 (16, 32, 64, 128, 256, 512...). Textura animada (.png.mcmeta) também funciona.
 # Linhas começando com # são ignoradas.
+rubi_sombrio | Rubi Sombrio
+vortice_azul | Vórtice Azul
+orbe_noturno | Orbe Noturno
+ametista | Ametista
+olho_lunar | Olho Lunar
+esmeralda | Esmeralda
+olho_do_pacto | Olho do Pacto
+violeta | Violeta
+galaxia | Galáxia
+turquesa | Turquesa
+carmesim | Carmesim
+abismo_azul | Abismo Azul
+vazio | Vazio
