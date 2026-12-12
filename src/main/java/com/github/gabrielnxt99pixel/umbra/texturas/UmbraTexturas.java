@@ -66,6 +66,8 @@ public final class UmbraTexturas {
     public static final String ORIGINAL_LIQUIDO = "minecraft:items/potion_overlay";
     public static final ResourceLocation ARMADURA_1 = new ResourceLocation("textures/models/armor/diamond_layer_1.png");
     public static final ResourceLocation ARMADURA_2 = new ResourceLocation("textures/models/armor/diamond_layer_2.png");
+    /** sufixo dos icones opcionais da armadura: <nome>_capacete.png, _peitoral, _calca, _botas */
+    public static final String[] ICONE_PECA = {"capacete", "peitoral", "calca", "botas"};
 
     /** uma variante da lista */
     public static final class Variante {
@@ -76,6 +78,9 @@ public final class UmbraTexturas {
         boolean temLiquido;
         /** armadura */
         public final ResourceLocation camada1, camada2;
+        /** armadura: icones opcionais no inventario (capacete, peitoral, calca, botas); null = icone original */
+        public final TextureAtlasSprite[] icones = new TextureAtlasSprite[4];
+        final boolean[] temIcone = new boolean[4];
 
         Variante(int categoria, String id, String nome) {
             this.categoria = categoria;
@@ -109,6 +114,7 @@ public final class UmbraTexturas {
     private static volatile Variante[] ativa = new Variante[TOTAL];
     private static final Cache[] cacheItem = new Cache[TOTAL];
     private static final Cache[] cacheBloco = new Cache[TOTAL];
+    private static final Cache[] cacheArm = new Cache[4];
     /** algum item trocado? (atalho para o mixin nao fazer nada quando esta tudo no padrao) */
     private static volatile boolean algumItem, algumBloco;
     private static boolean configLida;
@@ -137,7 +143,13 @@ public final class UmbraTexturas {
             carregarListas();
             Mascara.limpar();
             for (int c = 0; c < TOTAL; c++) {
-                if (c == ARMADURA) continue;
+                if (c == ARMADURA) {
+                    for (Variante v : LISTAS[c])
+                        for (int k = 0; k < 4; k++)
+                            v.icones[k] = v.temIcone[k] ? e.map.registerSprite(
+                                    new ResourceLocation("umbra", "texturas/armadura/" + v.id + "_" + ICONE_PECA[k])) : null;
+                    continue;
+                }
                 for (Variante v : LISTAS[c]) {
                     v.sprite = e.map.registerSprite(new ResourceLocation("umbra", "texturas/" + PASTA[c] + "/" + v.id));
                     v.liquido = v.temLiquido
@@ -179,6 +191,9 @@ public final class UmbraTexturas {
                 for (Variante o : l) if (o.id.equals(arq)) repetido = true;
                 if (repetido) continue;
                 Variante v = new Variante(c, arq, nome);
+                if (c == ARMADURA)
+                    for (int k = 0; k < 4; k++)
+                        v.temIcone[k] = existe(new ResourceLocation("umbra", "textures/texturas/armadura/" + arq + "_" + ICONE_PECA[k] + ".png"));
                 if (c == POCAO) v.temLiquido = existe(new ResourceLocation("umbra", "textures/texturas/pocao/" + arq + "_overlay.png"));
                 l.add(v);
             }
@@ -265,6 +280,7 @@ public final class UmbraTexturas {
             if (c == BEDROCK || c == ENDSTONE) bloco = true;
             else if (c != ARMADURA) item = true;
             if (c == BEDROCK || c == ENDSTONE) item = true; // o bloco na mao tambem troca
+            if (c == ARMADURA) for (boolean t : nova[c].temIcone) if (t) item = true;
         }
         limparModelos();
         ativa = nova;
@@ -277,6 +293,7 @@ public final class UmbraTexturas {
             cacheItem[c] = null;
             cacheBloco[c] = null;
         }
+        for (int k = 0; k < 4; k++) cacheArm[k] = null;
     }
 
     /**
@@ -355,6 +372,8 @@ public final class UmbraTexturas {
         if (it == Items.diamond_pickaxe) return PICARETA;
         if (it == Items.golden_apple) return MACA;
         if (it == Items.ender_pearl) return PEROLA;
+        if (it == Items.diamond_helmet || it == Items.diamond_chestplate || it == Items.diamond_leggings || it == Items.diamond_boots)
+            return ARMADURA;
         if (it == Items.potionitem) return ItemPotion.isSplash(s.getMetadata()) ? -1 : POCAO;
         if (itemBedrock == null) {
             itemBedrock = Item.getItemFromBlock(Blocks.bedrock);
@@ -371,7 +390,20 @@ public final class UmbraTexturas {
         int c = categoriaDoItem(s);
         if (c < 0) return null;
         Variante v = ativa[c];
-        if (v == null || v.sprite == null) return null;
+        if (v == null) return null;
+        if (c == ARMADURA) {
+            Item it = s.getItem();
+            int p = it == Items.diamond_helmet ? 0 : it == Items.diamond_chestplate ? 1 : it == Items.diamond_leggings ? 2 : 3;
+            TextureAtlasSprite ic = v.icones[p];
+            if (ic == null) return null;
+            Cache k = cacheArm[p];
+            if (k == null || k.base != original) {
+                k = new Cache(original, montarIcone(v, ic, ICONE_PECA[p], original));
+                cacheArm[p] = k;
+            }
+            return k.modelo;
+        }
+        if (v.sprite == null) return null;
         Cache k = cacheItem[c];
         if (k == null || k.base != original) {
             k = new Cache(original, montarItem(c, v, original));
@@ -434,6 +466,17 @@ public final class UmbraTexturas {
             return ModeloTextura.criar(original, q, null, v.sprite);
         } catch (Throwable t) {
             System.out.println("[UMBRA] Textures: erro montando " + PASTA[c] + "/" + v.id + ": " + t);
+            return original;
+        }
+    }
+
+    private static IBakedModel montarIcone(Variante v, TextureAtlasSprite ic, String peca, IBakedModel original) {
+        try {
+            List<BakedQuad> q = new ArrayList<BakedQuad>();
+            ModeloTextura.quadsItem(q, ic, Mascara.ler(v.id + "_" + peca, ARMADURA), -1);
+            return ModeloTextura.criar(original, q, null, ic);
+        } catch (Throwable t) {
+            System.out.println("[UMBRA] Textures: erro no icone " + v.id + "_" + peca + ": " + t);
             return original;
         }
     }

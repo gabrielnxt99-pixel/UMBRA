@@ -5,4 +5,6 @@
 #   (o arquivo seria minha_textura.png; use só letras minúsculas, números e _ no nome do arquivo)
 #   Cada variante precisa de DOIS arquivos: <nome>_layer_1.png (capacete, peitoral, botas) e <nome>_layer_2.png (calça),
 #   no mesmo formato da armadura do Minecraft (64x32, 128x64, 256x128...). Na lista vai só o <nome>.
+#   Opcional: <nome>_capacete.png, <nome>_peitoral.png, <nome>_calca.png e <nome>_botas.png trocam os ícones no inventário.
 # Linhas começando com # são ignoradas.
+galaxia | Galáxia
