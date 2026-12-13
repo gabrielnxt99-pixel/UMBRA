@@ -109,7 +109,10 @@ public class ModeloTextura implements IBakedModel {
         float du = u1 - u0, dv = v1 - v0;
         float za = Z0 - EPS_Z, zb = Z1 + EPS_Z;
 
-        // bordas de cima e de baixo: uma faixa por sequencia de celulas na mesma linha
+        // Bordas. Textura ate 64px: uma faixa por sequencia de pixels (igual ao Minecraft).
+        // Textura HD: uma faixa por celula, com a cor de um texel OPACO da celula. Antes a faixa pegava a linha de
+        // texels da beirada, que em HD muitas vezes e transparente: a borda saia "picotada" (pente) na mao.
+        boolean hd = m.celula > 1;
         for (int lin = 0; lin < m.linhas; lin++) {
             for (int lado = 0; lado < 2; lado++) {
                 boolean cima = lado == 0;
@@ -118,12 +121,21 @@ public class ModeloTextura implements IBakedModel {
                 while (col < m.colunas) {
                     if (!(m.cheio(col, lin) && !m.cheio(col, viz))) { col++; continue; }
                     int ini = col;
-                    while (col < m.colunas && m.cheio(col, lin) && !m.cheio(col, viz)) col++;
+                    if (hd) col++;
+                    else while (col < m.colunas && m.cheio(col, lin) && !m.cheio(col, viz)) col++;
                     float xa = m.fx(ini), xb = m.fx(col);
                     float y = cima ? 1f - m.fy(lin) + EPS : 1f - m.fy(lin + 1) - EPS;
-                    // texel da propria linha, encostado na borda
-                    float tv = cima ? (lin * m.celula + 0.5f) / m.alt : (Math.min((lin + 1) * m.celula, m.alt) - 0.5f) / m.alt;
-                    float vv = v0 + dv * tv, ua = u0 + du * (xa + 0.1f / m.larg), ub = u0 + du * (xb - 0.1f / m.larg);
+                    float ua, ub, vv;
+                    if (hd) {
+                        int t = m.texel(ini, lin, cima ? 0 : 1);
+                        ua = ub = u0 + du * ((t % m.larg) + 0.5f) / m.larg;
+                        vv = v0 + dv * ((t / m.larg) + 0.5f) / m.alt;
+                    } else {
+                        float tv = cima ? (lin + 0.5f) / m.alt : (lin + 0.5f) / m.alt;
+                        vv = v0 + dv * tv;
+                        ua = u0 + du * (xa + 0.1f / m.larg);
+                        ub = u0 + du * (xb - 0.1f / m.larg);
+                    }
                     quad(out, tint, cima ? EnumFacing.UP : EnumFacing.DOWN,
                             xa - EPS_Z, y, za, ua, vv,
                             xb + EPS_Z, y, za, ub, vv,
@@ -132,7 +144,6 @@ public class ModeloTextura implements IBakedModel {
                 }
             }
         }
-        // bordas da esquerda e da direita: uma faixa por sequencia de celulas na mesma coluna
         for (int col = 0; col < m.colunas; col++) {
             for (int lado = 0; lado < 2; lado++) {
                 boolean esq = lado == 0;
@@ -141,11 +152,20 @@ public class ModeloTextura implements IBakedModel {
                 while (lin < m.linhas) {
                     if (!(m.cheio(col, lin) && !m.cheio(viz, lin))) { lin++; continue; }
                     int ini = lin;
-                    while (lin < m.linhas && m.cheio(col, lin) && !m.cheio(viz, lin)) lin++;
+                    if (hd) lin++;
+                    else while (lin < m.linhas && m.cheio(col, lin) && !m.cheio(viz, lin)) lin++;
                     float ya = 1f - m.fy(ini), yb = 1f - m.fy(lin);
                     float x = esq ? m.fx(col) - EPS : m.fx(col + 1) + EPS;
-                    float tu = esq ? (col * m.celula + 0.5f) / m.larg : (Math.min((col + 1) * m.celula, m.larg) - 0.5f) / m.larg;
-                    float uu = u0 + du * tu, va = v0 + dv * (m.fy(ini) + 0.1f / m.alt), vb = v0 + dv * (m.fy(lin) - 0.1f / m.alt);
+                    float uu, va, vb;
+                    if (hd) {
+                        int t = m.texel(col, ini, esq ? 2 : 3);
+                        uu = u0 + du * ((t % m.larg) + 0.5f) / m.larg;
+                        va = vb = v0 + dv * ((t / m.larg) + 0.5f) / m.alt;
+                    } else {
+                        uu = u0 + du * (col + 0.5f) / m.larg;
+                        va = v0 + dv * (m.fy(ini) + 0.1f / m.alt);
+                        vb = v0 + dv * (m.fy(lin) - 0.1f / m.alt);
+                    }
                     quad(out, tint, esq ? EnumFacing.WEST : EnumFacing.EAST,
                             x, ya + EPS_Z, za, uu, va,
                             x, yb - EPS_Z, za, uu, vb,

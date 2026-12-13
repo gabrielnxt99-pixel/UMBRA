@@ -21,10 +21,13 @@ final class Mascara {
 
     final int colunas, linhas, larg, alt, celula;
     private final boolean[] cheio;
+    /** texel opaco que representa cada celula em cada lado (0 cima, 1 baixo, 2 esquerda, 3 direita): x + y * larg */
+    private final int[] texel;
 
     private static final Map<String, Mascara> CACHE = new HashMap<String, Mascara>();
 
-    private Mascara(int colunas, int linhas, int larg, int alt, int celula, boolean[] cheio) {
+    private Mascara(int colunas, int linhas, int larg, int alt, int celula, boolean[] cheio, int[] texel) {
+        this.texel = texel;
         this.colunas = colunas;
         this.linhas = linhas;
         this.larg = larg;
@@ -35,6 +38,11 @@ final class Mascara {
 
     boolean cheio(int col, int lin) {
         return col >= 0 && lin >= 0 && col < colunas && lin < linhas && cheio[lin * colunas + col];
+    }
+
+    /** texel opaco mais perto do lado indicado dentro da celula (para a borda nunca pegar cor transparente) */
+    int texel(int col, int lin, int lado) {
+        return texel[(lin * colunas + col) * 4 + lado];
     }
 
     /** fracao (0..1) da largura onde comeca a coluna */
@@ -92,6 +100,37 @@ final class Mascara {
                 cheio[ly * cols + cx] = opacos * 2 >= total && opacos > 0;
             }
         }
-        return new Mascara(cols, lins, w, h, cel, cheio);
+        int[] tx = new int[cols * lins * 4];
+        for (int ly = 0; ly < lins; ly++) {
+            for (int cx = 0; cx < cols; cx++) {
+                int x0 = cx * cel, y0 = ly * cel, x1 = Math.min(w, x0 + cel), y1 = Math.min(h, y0 + cel);
+                int i = (ly * cols + cx) * 4;
+                tx[i] = tx[i + 1] = tx[i + 2] = tx[i + 3] = -1;
+                if (!cheio[ly * cols + cx]) continue;
+                int mx = (x0 + x1) / 2, my = (y0 + y1) / 2;
+                // cima: primeira linha (de cima para baixo) com texel opaco, o mais perto do meio
+                outer0:
+                for (int y = y0; y < y1; y++) for (int d = 0; d < x1 - x0; d++) {
+                    int x = mx + ((d & 1) == 0 ? d / 2 : -(d / 2 + 1));
+                    if (x >= x0 && x < x1 && (px[y * w + x] >>> 24) > 25) { tx[i] = x + y * w; break outer0; }
+                }
+                outer1:
+                for (int y = y1 - 1; y >= y0; y--) for (int d = 0; d < x1 - x0; d++) {
+                    int x = mx + ((d & 1) == 0 ? d / 2 : -(d / 2 + 1));
+                    if (x >= x0 && x < x1 && (px[y * w + x] >>> 24) > 25) { tx[i + 1] = x + y * w; break outer1; }
+                }
+                outer2:
+                for (int x = x0; x < x1; x++) for (int d = 0; d < y1 - y0; d++) {
+                    int y = my + ((d & 1) == 0 ? d / 2 : -(d / 2 + 1));
+                    if (y >= y0 && y < y1 && (px[y * w + x] >>> 24) > 25) { tx[i + 2] = x + y * w; break outer2; }
+                }
+                outer3:
+                for (int x = x1 - 1; x >= x0; x--) for (int d = 0; d < y1 - y0; d++) {
+                    int y = my + ((d & 1) == 0 ? d / 2 : -(d / 2 + 1));
+                    if (y >= y0 && y < y1 && (px[y * w + x] >>> 24) > 25) { tx[i + 3] = x + y * w; break outer3; }
+                }
+            }
+        }
+        return new Mascara(cols, lins, w, h, cel, cheio, tx);
     }
 }
