@@ -15,3 +15,16 @@ veneno | Veneno
 sombra | Sombra
 carmim | Carmim
 magenta | Magenta
+akatsuki | Akatsuki
+contorno | Contorno
+neon_azul | Neon Azul
+jade | Jade
+borda_rubra | Borda Rubra
+borda_dourada | Borda Dourada
+borda_prata | Borda Prata
+abissal | Abissal
+borda_azul | Borda Azul
+neon_roxo | Neon Roxo
+armadura_azul | Armadura Azul
+pantera | Pantera
+carbono | Carbono
