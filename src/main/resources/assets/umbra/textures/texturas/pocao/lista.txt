@@ -22,3 +22,10 @@ team_flop_1 | Team Flop 1
 alxz_x | Alxz X
 team_flop_2 | Team Flop 2
 ranked_black_white | Ranked Black White
+coachdaghost | CoachDaGhost
+bulbasau | Bulbasau
+moullen_edit | Moullen Edit
+goza_e_dorme | Goza e Dorme
+nekoxz | Nekoxz
+uqqlx_factions | Uqqlx Factions
+regedit | Regedit

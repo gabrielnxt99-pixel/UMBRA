@@ -15,3 +15,5 @@ draill_blue | Draill Blue
 4edx | 4edx
 crashw | Crashw
 ranked_black_white | Ranked Black White
+bulbasau | Bulbasau
+moullen_edit | Moullen Edit

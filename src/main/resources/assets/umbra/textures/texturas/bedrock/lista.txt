@@ -16,3 +16,8 @@ crashw | Crashw
 royal_revamp | Royal Revamp
 rose_moon | Rose Moon
 ranked_black_white | Ranked Black White
+coachdaghost | CoachDaGhost
+moullen_edit | Moullen Edit
+goza_e_dorme | Goza e Dorme
+uqqlx_factions | Uqqlx Factions
+regedit | Regedit
