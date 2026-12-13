@@ -25,3 +25,17 @@ maca_noturna | Maçã Noturna
 maca_halloween | Maçã Halloween
 maca_macabra | Maçã Macabra
 banana | Banana
+teydum_2k | Teydum 2k
+vamp_purple | Vamp Purple
+friedel_golden | Friedel Golden
+marijuana | Marijuana
+ovo_private | OVO Private
+draill_blue | Draill Blue
+4edx | 4edx
+zickzack_v7 | Zickzack v7
+crashw | Crashw
+royal_revamp | Royal Revamp
+rose_moon | Rose Moon
+team_flop_1 | Team Flop 1
+alxz_x | Alxz X
+ranked_black_white | Ranked Black White

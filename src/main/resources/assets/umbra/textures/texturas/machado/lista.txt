@@ -24,3 +24,14 @@ jade_claro | Jade Claro
 madeira_escura | Madeira Escura
 cristal | Cristal
 diamante_claro | Diamante Claro
+teydum_2k | Teydum 2k
+friedel_golden | Friedel Golden
+marijuana | Marijuana
+draill_blue | Draill Blue
+zickzack_v7 | Zickzack v7
+crashw | Crashw
+royal_revamp | Royal Revamp
+rose_moon | Rose Moon
+team_flop_1 | Team Flop 1
+alxz_x | Alxz X
+ranked_black_white | Ranked Black White

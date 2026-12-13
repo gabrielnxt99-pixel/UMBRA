@@ -6,3 +6,19 @@
 #   O PNG é a garrafa (com o meio transparente): o líquido colorido do jogo continua aparecendo por baixo.
 #   Opcional: <nome>_overlay.png troca também o líquido (pinte em tons de cinza, o jogo colore pela poção).
 # Linhas começando com # são ignoradas.
+teydum_2k | Teydum 2k
+vamp_purple | Vamp Purple
+pushlightt | PushLightt
+friedel_golden | Friedel Golden
+marijuana | Marijuana
+ovo_private | OVO Private
+draill_blue | Draill Blue
+4edx | 4edx
+zickzack_v7 | Zickzack v7
+crashw | Crashw
+royal_revamp | Royal Revamp
+rose_moon | Rose Moon
+team_flop_1 | Team Flop 1
+alxz_x | Alxz X
+team_flop_2 | Team Flop 2
+ranked_black_white | Ranked Black White
