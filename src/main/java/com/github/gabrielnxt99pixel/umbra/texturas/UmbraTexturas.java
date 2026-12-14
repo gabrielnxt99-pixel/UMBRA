@@ -276,6 +276,7 @@ public final class UmbraTexturas {
             String antes = escolhido(c), depois = equipar ? k.id : (k.id.equals(antes) ? "" : antes);
             if (antes.equals(depois)) continue;
             escolhido[c] = depois;
+            if (!depois.isEmpty()) com.github.gabrielnxt99pixel.umbra.conquistas.UmbraConquistas.texturaUsada(PASTA[c] + ":" + depois);
             if (c == BEDROCK || c == ENDSTONE) blocos = true;
         }
         resolverTodas();
@@ -347,6 +348,7 @@ public final class UmbraTexturas {
         garantirConfig();
         String antes = escolhido(c);
         escolhido[c] = id == null ? "" : id;
+        if (id != null && !id.isEmpty()) com.github.gabrielnxt99pixel.umbra.conquistas.UmbraConquistas.texturaUsada(PASTA[c] + ":" + id);
         resolverTodas();
         salvar();
         if (antes.equals(escolhido(c))) return;
@@ -405,6 +407,15 @@ public final class UmbraTexturas {
         } catch (Throwable ignored) {
         }
         return new File(new File(Minecraft.getMinecraft().mcDataDir, "config/umbra"), "texturas.properties");
+    }
+
+    /** le de novo config/umbra/texturas.properties (usado pelo .config usar) */
+    public static void recarregarConfig() {
+        configLida = false;
+        garantirConfig();
+        preparaBloco(BEDROCK);
+        preparaBloco(ENDSTONE);
+        reconstruirChunks();
     }
 
     private static void garantirConfig() {

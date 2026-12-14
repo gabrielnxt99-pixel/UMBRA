@@ -28,11 +28,12 @@ import java.util.List;
 /** The in-game client menu (Right Shift). Clickable areas are recorded while drawing, so layout and clicks always match. */
 public final class ClickGuiScreen extends UScreen {
 
-    private static final String[] TABS = {"Modules", "HUD Editor", "Cosmetics", "FPS Boost", "Friends", "Profiles", "Configs", "Settings", "Textures"};
-    private static final String[] TAB_ICONS = {"cube", "monitor", "cape", "bolt", "users", "user", "file", "gear", "image"};
-    private static final int T_MODULES = 0, T_HUD = 1, T_COSMETICS = 2, T_FPS = 3, T_FRIENDS = 4, T_PROFILES = 5, T_CONFIGS = 6, T_SETTINGS = 7, T_TEXTURES = 8;
+    private static final String[] TABS = {"Modules", "HUD Editor", "Cosmetics", "FPS Boost", "Friends", "Profiles", "Configs", "Settings", "Textures", "Conquistas", "Prints"};
+    private static final String[] TAB_ICONS = {"cube", "monitor", "cape", "bolt", "users", "user", "file", "gear", "image", "sun", "camera"};
+    private static final int T_MODULES = 0, T_HUD = 1, T_COSMETICS = 2, T_FPS = 3, T_FRIENDS = 4, T_PROFILES = 5, T_CONFIGS = 6, T_SETTINGS = 7, T_TEXTURES = 8,
+            T_CONQUISTAS = 9, T_PRINTS = 10;
     /** ordem na barra: Textures logo depois de Cosmetics (os indices continuam os mesmos para os mixins) */
-    private static final int[] TAB_ORDER = {T_MODULES, T_HUD, T_COSMETICS, T_TEXTURES, T_FPS, T_FRIENDS, T_PROFILES, T_CONFIGS, T_SETTINGS};
+    private static final int[] TAB_ORDER = {T_MODULES, T_HUD, T_COSMETICS, T_TEXTURES, T_CONQUISTAS, T_PRINTS, T_FPS, T_FRIENDS, T_PROFILES, T_CONFIGS, T_SETTINGS};
     private static final float CARD_H = 54;
 
     private static int tab;
@@ -183,6 +184,12 @@ public final class ClickGuiScreen extends UScreen {
                 break;
             case T_TEXTURES:
                 com.github.gabrielnxt99pixel.umbra.texturas.UmbraTexturasPanel.desenhar(x0 + 20, bodyTop, W - 40, bodyBottom - 6 - bodyTop, mx, my, k);
+                break;
+            case T_CONQUISTAS:
+                com.github.gabrielnxt99pixel.umbra.conquistas.ConquistasPanel.desenhar(x0 + 20, bodyTop, W - 40, bodyBottom - 6 - bodyTop, mx, my, k);
+                break;
+            case T_PRINTS:
+                com.github.gabrielnxt99pixel.umbra.conquistas.GaleriaPanel.desenhar(x0 + 20, bodyTop, W - 40, bodyBottom - 6 - bodyTop, mx, my, k);
                 break;
             default:
                 break;
@@ -772,6 +779,29 @@ public final class ClickGuiScreen extends UScreen {
         float aw = UFont.MEDIUM.width("Amigo", 8.5f) + 14;
         Draw.round(rx, ry + 30, aw, 15, 7, 0x334CFF7A);
         UFont.MEDIUM.center("Amigo", rx + aw / 2f, ry + 33, 8.5f, 0xFF4CFF7A);
+        Object[] pf = com.github.gabrielnxt99pixel.umbra.conquistas.UmbraConquistas.perfil(n);
+        if (pf != null) {
+            String nv = "Nível " + pf[0];
+            float nw = UFont.MEDIUM.width(nv, 8.5f) + 14, nx = rx + aw + 6;
+            Draw.round(nx, ry + 30, nw, 15, 7, 0x33FFC53D);
+            UFont.MEDIUM.center(nv, nx + nw / 2f, ry + 33, 8.5f, 0xFFFFD36B);
+            @SuppressWarnings("unchecked")
+            java.util.List<String> top = (java.util.List<String>) pf[1];
+            float mx0 = rx + rw - 26;
+            for (int i = top.size() - 1; i >= 0; i--) {
+                String id = top.get(i);
+                if (hover(mx0, ry + 24, 26, 26)) {
+                    com.github.gabrielnxt99pixel.umbra.conquistas.UmbraConquistas.Medalha md = com.github.gabrielnxt99pixel.umbra.conquistas.UmbraConquistas.medalha(id);
+                    if (md != null) {
+                        float tw = UFont.MEDIUM.width(md.nome, 8) + 12;
+                        Draw.panel(mx0 + 13 - tw / 2f, ry + 6, tw, 15, 6, 0xF0141210, com.github.gabrielnxt99pixel.umbra.conquistas.UmbraConquistas.corRaridade(md.rar));
+                        UFont.MEDIUM.center(md.nome, mx0 + 13, ry + 9, 8, 0xFFFFFFFF);
+                    }
+                }
+                Draw.image("medalhas/" + id + ".png", mx0, ry + 24, 26, 26, 0xFFFFFFFF);
+                mx0 -= 28;
+            }
+        }
         Draw.divisor(rx, ry + 54, rw, 0x55F2C94C);
 
         float ly = ry + 66;
@@ -918,6 +948,20 @@ public final class ClickGuiScreen extends UScreen {
         if (!status.isEmpty() && System.currentTimeMillis() - statusTime < 3000) {
             UFont.REGULAR.draw(status, x, y + 32 + 4 * 34 + 6, 8.5f, statusColor);
         }
+        // compartilhar config (.config)
+        float sx = x + 260, sy = y + 32;
+        UFont.SEMIBOLD.spaced("COMPARTILHAR", sx, sy, 7, 0.6f, Theme.MUTED);
+        UFont.REGULAR.draw("Gera um código para um amigo ficar com seus módulos, HUD e texturas.", sx, sy + 14, 8, Theme.DIM);
+        boolean ch = hover(sx, sy + 30, 240, 28);
+        Draw.panel(sx, sy + 30, 240, 28, 6, ch ? 0xFFFFCC55 : 0xFFE0AB2F, 0xFFFFD36B);
+        UFont.MEDIUM.middle("Compartilhar minha config", sx + 14, sy + 44, 9.5f, 0xFF1A1408);
+        hit(sx, sy + 30, 240, 28, () -> {
+            clickSound();
+            com.github.gabrielnxt99pixel.umbra.online.UmbraConfigShare.enviar();
+            say("Código enviado no chat (e copiado).", true);
+        });
+        UFont.REGULAR.draw("Para usar a config de alguém, digite no chat:", sx, sy + 70, 8, Theme.DIM);
+        UFont.MEDIUM.draw(".config usar CODIGO", sx, sy + 84, 9.5f, 0xFFFFD36B);
     }
 
     private void configAction(int i) {
@@ -988,6 +1032,8 @@ public final class ClickGuiScreen extends UScreen {
     @Override
     protected void click(float x, float y, int button) {
         if (tab == T_TEXTURES && binding == null && com.github.gabrielnxt99pixel.umbra.texturas.UmbraTexturasPanel.clicar(x, y, button)) return;
+        if (tab == T_CONQUISTAS && binding == null && com.github.gabrielnxt99pixel.umbra.conquistas.ConquistasPanel.clicar(x, y, button)) return;
+        if (tab == T_PRINTS && binding == null && com.github.gabrielnxt99pixel.umbra.conquistas.GaleriaPanel.clicar(x, y, button)) return;
         if (binding != null) {
             if (button >= 2) setBind(button - 100);
             else binding = null;
@@ -1038,6 +1084,10 @@ public final class ClickGuiScreen extends UScreen {
             capeScroll = Math.max(0, Math.min(capeMax, capeScroll - dir * 30));
         } else if (tab == T_TEXTURES) {
             com.github.gabrielnxt99pixel.umbra.texturas.UmbraTexturasPanel.rolar(dir);
+        } else if (tab == T_CONQUISTAS) {
+            com.github.gabrielnxt99pixel.umbra.conquistas.ConquistasPanel.rolar(dir);
+        } else if (tab == T_PRINTS) {
+            com.github.gabrielnxt99pixel.umbra.conquistas.GaleriaPanel.rolar(dir);
         } else if (tab == T_FPS) {
             fpsScroll = Math.max(0, Math.min(fpsMax, fpsScroll - dir * 24));
         }
@@ -1056,6 +1106,7 @@ public final class ClickGuiScreen extends UScreen {
             return;
         }
         if (tab == T_TEXTURES && com.github.gabrielnxt99pixel.umbra.texturas.UmbraTexturasPanel.tecla(c, code)) return;
+        if (tab == T_PRINTS && com.github.gabrielnxt99pixel.umbra.conquistas.GaleriaPanel.tecla(code)) return;
         if (code == Keyboard.KEY_RETURN && tab == T_FRIENDS && isFocused(friendField)) {
             addFriend();
             return;

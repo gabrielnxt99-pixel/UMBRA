@@ -32,6 +32,7 @@ public abstract class MixinScreenshotDiscord {
             target = "Ljavax/imageio/ImageIO;write(Ljava/awt/image/RenderedImage;Ljava/lang/String;Ljava/io/File;)Z"))
     private static boolean umbra$gravar(RenderedImage img, String formato, File arquivo) throws IOException {
         umbra$enviado = false;
+        com.github.gabrielnxt99pixel.umbra.conquistas.UmbraConquistas.somar("prints", 1);
         if (!DiscordPrints.ativo() || !(img instanceof BufferedImage)) return ImageIO.write(img, formato, arquivo);
         boolean salvar = DiscordPrints.salvarNaPasta();
         boolean ok = !salvar || ImageIO.write(img, formato, arquivo);

@@ -87,6 +87,7 @@ public final class UmbraOnline {
                     ONLINE_LOWER.clear();
                     CAPAS.clear();
                     SERVIDORES.clear();
+                    com.github.gabrielnxt99pixel.umbra.conquistas.UmbraConquistas.conexaoPerdida();
                     UmbraSkins.limpar();
                     if (code == FECHA_BANIDO) {
                         // caso a mensagem "banned" nao tenha chegado antes do fechamento
@@ -135,6 +136,7 @@ public final class UmbraOnline {
         ONLINE_LOWER.clear();
         CAPAS.clear();
         SERVIDORES.clear();
+        com.github.gabrielnxt99pixel.umbra.conquistas.UmbraConquistas.conexaoPerdida();
         UmbraSkins.limpar();
         try {
             com.github.gabrielnxt99pixel.umbra.cosmetics.UmbraCosmetics.receber(new JsonObject());
@@ -205,6 +207,18 @@ public final class UmbraOnline {
             return ip;
         } catch (Throwable t) {
             return "";
+        }
+    }
+
+    /** manda uma mensagem pronta para o Worker; false se nao estiver conectado */
+    public static boolean enviarJson(JsonObject o) {
+        WebSocketClient c = conexao;
+        if (banido || c == null || !c.isOpen()) return false;
+        try {
+            c.send(o.toString());
+            return true;
+        } catch (Throwable t) {
+            return false;
         }
     }
 
@@ -321,6 +335,28 @@ public final class UmbraOnline {
             mostrar(EnumChatFormatting.GOLD + "[UMBRA] " + (ok ? EnumChatFormatting.GREEN : EnumChatFormatting.RED) + texto(o, "text"));
             return;
         }
+        // ---------- conquistas e .config ----------
+        if ("stats".equals(tipo)) {
+            com.github.gabrielnxt99pixel.umbra.conquistas.UmbraConquistas.receberStats(o);
+            return;
+        }
+        if ("conquista".equals(tipo)) {
+            com.github.gabrielnxt99pixel.umbra.conquistas.UmbraConquistas.avisoConquista(texto(o, "name"), texto(o, "id"));
+            return;
+        }
+        if ("cfg_code".equals(tipo)) {
+            UmbraConfigShare.codigoRecebido(texto(o, "code"));
+            return;
+        }
+        if ("cfg_data".equals(tipo)) {
+            UmbraConfigShare.dadosRecebidos(texto(o, "code"), texto(o, "nome"), texto(o, "data"));
+            return;
+        }
+        if ("cfg_erro".equals(tipo)) {
+            UmbraConfigShare.erro(texto(o, "text"));
+            return;
+        }
+
         if ("anuncio".equals(tipo)) {
             mostrar(EnumChatFormatting.GOLD + "[UMBRA] " + EnumChatFormatting.GOLD + "[Anúncio] " + EnumChatFormatting.YELLOW + texto(o, "text"));
             return;
@@ -345,6 +381,10 @@ public final class UmbraOnline {
             UmbraSkins.receber(o.getAsJsonObject("skins"));
         }
 
+        if (o.has("perfis") && o.get("perfis").isJsonObject()) {
+            com.github.gabrielnxt99pixel.umbra.conquistas.UmbraConquistas.receberPerfis(o.getAsJsonObject("perfis"));
+        }
+
         if (o.has("servers") && o.get("servers").isJsonObject()) {
             SERVIDORES.clear();
             for (Map.Entry<String, JsonElement> e : o.getAsJsonObject("servers").entrySet()) {
@@ -362,6 +402,9 @@ public final class UmbraOnline {
 
         if (("join".equals(tipo) || "leave".equals(tipo)) && o.has("name") && !o.get("name").isJsonNull()) {
             final String quem = o.get("name").getAsString();
+            if ("join".equals(tipo) && o.has("novo") && o.get("novo").getAsBoolean() && !quem.equalsIgnoreCase(meuNome) && ehAmigo(quem)) {
+                com.github.gabrielnxt99pixel.umbra.conquistas.UmbraConquistas.evento("recrutador");
+            }
             if (!quem.equalsIgnoreCase(meuNome)) {
                 final String chave = quem.toLowerCase();
                 if ("leave".equals(tipo)) {

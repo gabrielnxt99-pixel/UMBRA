@@ -36,6 +36,13 @@ public final class UmbraChatCommands {
             else if ((cmd.equals("remove") || cmd.equals("del")) && a.length >= 2 && a[1].equalsIgnoreCase("friend")) removeFriend(a.length >= 3 ? a[2] : null);
             else if (cmd.equals("friends")) listar();
             else if (cmd.equals("addall")) addAll(a.length >= 2 ? a[1] : null);
+            else if (cmd.equals("config")) {
+                String sub = a.length >= 2 ? a[1].toLowerCase() : "";
+                if (sub.equals("enviar") || sub.equals("share")) com.github.gabrielnxt99pixel.umbra.online.UmbraConfigShare.enviar();
+                else if (sub.equals("usar") || sub.equals("use")) com.github.gabrielnxt99pixel.umbra.online.UmbraConfigShare.usar(a.length >= 3 ? a[2] : null);
+                else dizer("Use " + EnumChatFormatting.YELLOW + ".config enviar" + EnumChatFormatting.WHITE + " para gerar um codigo, ou "
+                        + EnumChatFormatting.YELLOW + ".config usar <codigo>" + EnumChatFormatting.WHITE + " para ficar com a config de alguem.");
+            }
             else if (cmd.equals("discord")) discord(a.length >= 2 ? t.substring(1).trim().substring(7).trim() : null);
             else ajuda();
         } catch (Throwable e) {
@@ -149,7 +156,8 @@ public final class UmbraChatCommands {
                 + EnumChatFormatting.YELLOW + ".remove friend <nick>" + EnumChatFormatting.WHITE + ", "
                 + EnumChatFormatting.YELLOW + ".friends" + EnumChatFormatting.WHITE + ", "
                 + EnumChatFormatting.YELLOW + ".addall <TAG>" + EnumChatFormatting.WHITE + ", "
-                + EnumChatFormatting.YELLOW + ".discord colar");
+                + EnumChatFormatting.YELLOW + ".discord colar" + EnumChatFormatting.WHITE + ", "
+                + EnumChatFormatting.YELLOW + ".config enviar/usar");
     }
 
     private static void dizer(String s) {

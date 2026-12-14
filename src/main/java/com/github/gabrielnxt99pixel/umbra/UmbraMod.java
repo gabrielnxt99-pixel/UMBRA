@@ -41,6 +41,8 @@ public class UmbraMod {
         ClientCommandHandler.instance.registerCommand(new UmbraAdminCommand());
         MinecraftForge.EVENT_BUS.register(this);
         MinecraftForge.EVENT_BUS.register(new UmbraUpdateBanner());
+        MinecraftForge.EVENT_BUS.register(com.github.gabrielnxt99pixel.umbra.conquistas.UmbraConquistas.EVENTOS_FORGE);
+        MinecraftForge.EVENT_BUS.register(com.github.gabrielnxt99pixel.umbra.conquistas.MedalhaToast.EVENTOS);
         UmbraCosmeticsHooks.iniciar();
         UmbraOnline.conectar(mc.getSession().getUsername());
 

@@ -61,7 +61,7 @@ public class UmbraAdminCommand extends CommandBase {
     public void processCommand(ICommandSender sender, String[] args) {
         if (args.length == 0) {
             avisar(sender, EnumChatFormatting.GRAY + "Comandos: /ub login <chave>, /ub ban <nick> [motivo], /ub unban <nick>, "
-                    + "/ub kick <nick> [motivo], /ub bans, /ub anunciar <texto>");
+                    + "/ub kick <nick> [motivo], /ub bans, /ub anunciar <texto>, /ub medalha <nick> <medalha>, /ub tirarmedalha <nick> <medalha>");
             return;
         }
         String sub = args[0].toLowerCase();
@@ -100,6 +100,15 @@ public class UmbraAdminCommand extends CommandBase {
 
         if (sub.equals("bans")) {
             UmbraOnline.enviarAdmin("bans", null, null, null);
+            return;
+        }
+
+        if (sub.equals("medalha") || sub.equals("tirarmedalha")) {
+            if (args.length < 3) {
+                avisar(sender, EnumChatFormatting.RED + "Use: /ub " + sub + " <nick> <medalha>  (ex.: testador, secreta, staff)");
+                return;
+            }
+            UmbraOnline.enviarAdmin(sub, args[1], null, args[2].toLowerCase());
             return;
         }
 
