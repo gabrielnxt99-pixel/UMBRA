@@ -1009,15 +1009,18 @@ public final class ClickGuiScreen extends UScreen {
         float tx = x + 360, ty = y + 34;
         UFont.SEMIBOLD.spaced("TEMA DO CLIENT", tx, ty, 7, 0.6f, Theme.MUTED);
         UFont.REGULAR.draw("Troca a cor de todos os menus do UMBRA.", tx, ty + 14, 8, Theme.DIM);
+        float disp = x0 + W - 20 - tx;
+        int colunas = Math.max(3, Math.min(6, (int) ((disp + 6) / 76)));
+        float pw = (disp - (colunas - 1) * 6) / colunas;
         for (int i = 0; i < com.umbra.render.Tema.NOMES.length; i++) {
-            float bx = tx + (i % 3) * 84, by = ty + 32 + (i / 3) * 34;
-            boolean sel = com.umbra.render.Tema.atual() == i, h = hover(bx, by, 78, 28);
+            float bx = tx + (i % colunas) * (pw + 6), by = ty + 32 + (i / colunas) * 28;
+            boolean sel = com.umbra.render.Tema.atual() == i, h = hover(bx, by, pw, 24);
             int amostra = com.umbra.render.Tema.AMOSTRA[i] & 0x00FFFFFF | 0xFE000000;
-            Draw.panel(bx, by, 78, 28, 8, sel ? 0xFF2A2417 : (h ? Theme.CARD_HOVER : Theme.CARD), sel ? amostra : (h ? 0x99FFFFFF : Theme.LINE));
-            Draw.circle(bx + 14, by + 14, 6, amostra);
-            UFont.MEDIUM.middle(com.umbra.render.Tema.NOMES[i], bx + 25, by + 14, 8.5f, sel ? 0xFFFFFFFF : Theme.TEXT);
+            Draw.panel(bx, by, pw, 24, 7, sel ? 0xFF2A2417 : (h ? Theme.CARD_HOVER : Theme.CARD), sel ? amostra : (h ? 0x99FFFFFF : Theme.LINE));
+            Draw.circle(bx + 12, by + 12, 5, amostra);
+            UFont.MEDIUM.middle(UFont.MEDIUM.trim(com.umbra.render.Tema.NOMES[i], 8, pw - 26), bx + 21, by + 12, 8, sel ? 0xFFFFFFFF : Theme.TEXT);
             final int idx = i;
-            hit(bx, by, 78, 28, () -> {
+            hit(bx, by, pw, 24, () -> {
                 clickSound();
                 com.umbra.render.Tema.escolher(idx);
             });
