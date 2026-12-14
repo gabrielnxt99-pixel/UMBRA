@@ -32,7 +32,9 @@ public final class NameTagsModule extends Module implements ModuleManager.World3
     private static final Setting INVIS = new Setting("invisible", "Show invisible players", false);
     private static final Setting NPCS = new Setting("npcs", "Ignore NPCs (bots)", true);
     private static final Setting FRIENDS = new Setting("friends", "Highlight friends", true);
-    private static final Setting[] SETTINGS = {HEALTH, ARMOR, INVIS, NPCS, FRIENDS};
+    /** GLAD: so o nick real, amigos em verde e o resto em vermelho (sem tag, rank nem cores do servidor) */
+    private static final Setting GLAD = new Setting("glad", "GLAD (nick only: friends green, enemies red)", false);
+    private static final Setting[] SETTINGS = {HEALTH, ARMOR, INVIS, NPCS, FRIENDS, GLAD};
     private static final int MAX = 128;
 
     private final FloatBuffer model = floats(16), proj = floats(16), win = floats(3);
@@ -130,8 +132,9 @@ public final class NameTagsModule extends Module implements ModuleManager.World3
 
     private void drawTag(EntityPlayer p) {
         Draw.begin();
-        String name = p.getDisplayName().getFormattedText();
-        float size = 8.5f, nameW = UFont.MEDIUM.widthMC(name, size);
+        boolean glad = GLAD.value;
+        String name = glad ? p.getGameProfile().getName() : p.getDisplayName().getFormattedText();
+        float size = 8.5f, nameW = glad ? UFont.MEDIUM.width(name, size) : UFont.MEDIUM.widthMC(name, size);
         String hp = null;
         float hpW = 0;
         int hpColor = 0xFFFFFFFF;
@@ -143,7 +146,8 @@ public final class NameTagsModule extends Module implements ModuleManager.World3
             hpColor = p.getAbsorptionAmount() > 0 ? 0xFFFFD24A : ratio > 0.6f ? 0xFF5BE38A : ratio > 0.3f ? 0xFFFFC44A : 0xFFFF5B5B;
             hpW = UFont.SEMIBOLD.width(hp, size) + 10;
         }
-        boolean friend = FRIENDS.value && Umbra.friends().isFriend(p.getName());
+        boolean amigo = Umbra.friends().isFriend(p.getGameProfile().getName());
+        boolean friend = !glad && FRIENDS.value && amigo;
         float dot = friend ? 7 : 0;
         float gap = hp != null ? 6 : 0, w = dot + nameW + gap + hpW, h = 13, x = -w / 2f;
         Draw.round(x - 5, -h, w + 10, h, 3.5f, 0xA0101016);
@@ -152,7 +156,8 @@ public final class NameTagsModule extends Module implements ModuleManager.World3
             Draw.circle(x + 2, -h / 2f, 2.2f, 0xFF4CFF7A);
             x += dot;
         }
-        UFont.MEDIUM.drawMC(name, x, -h + 2.2f, size, 0xFFFFFFFF);
+        if (glad) UFont.MEDIUM.draw(name, x, -h + 2.2f, size, amigo ? 0xFF4CFF7A : 0xFFFF4B4B);
+        else UFont.MEDIUM.drawMC(name, x, -h + 2.2f, size, 0xFFFFFFFF);
         if (hp != null) {
             float hx = x + nameW + gap;
             Draw.icon("heart", hx, -h + 3, 7.5f, hpColor);
