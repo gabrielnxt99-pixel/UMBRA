@@ -787,19 +787,19 @@ public final class ClickGuiScreen extends UScreen {
             UFont.MEDIUM.center(nv, nx + nw / 2f, ry + 33, 8.5f, 0xFFFFD36B);
             @SuppressWarnings("unchecked")
             java.util.List<String> top = (java.util.List<String>) pf[1];
-            float mx0 = rx + rw - 26;
+            float medX = rx + rw - 26;
             for (int i = top.size() - 1; i >= 0; i--) {
                 String id = top.get(i);
-                if (hover(mx0, ry + 24, 26, 26)) {
+                if (hover(medX, ry + 24, 26, 26)) {
                     com.github.gabrielnxt99pixel.umbra.conquistas.UmbraConquistas.Medalha md = com.github.gabrielnxt99pixel.umbra.conquistas.UmbraConquistas.medalha(id);
                     if (md != null) {
                         float tw = UFont.MEDIUM.width(md.nome, 8) + 12;
-                        Draw.panel(mx0 + 13 - tw / 2f, ry + 6, tw, 15, 6, 0xF0141210, com.github.gabrielnxt99pixel.umbra.conquistas.UmbraConquistas.corRaridade(md.rar));
-                        UFont.MEDIUM.center(md.nome, mx0 + 13, ry + 9, 8, 0xFFFFFFFF);
+                        Draw.panel(medX + 13 - tw / 2f, ry + 6, tw, 15, 6, 0xF0141210, com.github.gabrielnxt99pixel.umbra.conquistas.UmbraConquistas.corRaridade(md.rar));
+                        UFont.MEDIUM.center(md.nome, medX + 13, ry + 9, 8, 0xFFFFFFFF);
                     }
                 }
-                Draw.image("medalhas/" + id + ".png", mx0, ry + 24, 26, 26, 0xFFFFFFFF);
-                mx0 -= 28;
+                Draw.image("medalhas/" + id + ".png", medX, ry + 24, 26, 26, 0xFFFFFFFF);
+                medX -= 28;
             }
         }
         Draw.divisor(rx, ry + 54, rw, 0x55F2C94C);
