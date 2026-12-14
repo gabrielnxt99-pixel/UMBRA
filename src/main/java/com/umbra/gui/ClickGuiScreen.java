@@ -188,6 +188,8 @@ public final class ClickGuiScreen extends UScreen {
                 break;
         }
         drawStatusBar();
+        if (perfil != null && tab == T_FRIENDS) drawPerfil(dt);
+        else perfil = null;
     }
 
     private void drawTopRight() {
@@ -673,7 +675,7 @@ public final class ClickGuiScreen extends UScreen {
         Draw.round(x + 228, fy, 74, 26, 6, ah ? 0xFFFFD87D : Theme.ACCENT);
         UFont.SEMIBOLD.center("Add", x + 265, fy + 8, 9, 0xFFFFFFFF);
         hit(x + 228, fy, 74, 26, this::addFriend);
-        UFont.REGULAR.draw("Tip: middle-click a player in game to add or remove.", x + 316, fy + 9, 8, Theme.DIM);
+        UFont.REGULAR.draw("Clique no nick de um amigo para ver o perfil. Botao do meio num jogador adiciona/remove.", x + 316, fy + 9, 8, Theme.DIM);
 
         List<String> list = Umbra.friends().list();
         if (!status.isEmpty() && System.currentTimeMillis() - statusTime < 3000) {
@@ -690,11 +692,20 @@ public final class ClickGuiScreen extends UScreen {
             String name = list.get(i);
             float rx0 = x + (i % 2) * (colW + 10), ry = ly + (i / 2) * 32 - friendScroll;
             if (ry > ly + lh || ry + 28 < ly) continue;
-            Draw.panel(rx0, ry, colW, 28, 6, Theme.CARD, Theme.LINE);
+            boolean rh = perfil == null && hover(rx0, ry, colW - 26, 28);
+            Draw.panel(rx0, ry, colW, 28, 6, rh ? Theme.CARD_HOVER : Theme.CARD, rh ? Theme.LINE_HOVER : Theme.LINE);
+            hit(rx0, ry, colW - 26, 28, () -> {
+                perfil = name;
+                perfilGiro = 20f;
+                clickSound();
+            });
             Draw.round(rx0 + 6, ry + 4, 20, 20, 3, 0xFF2C2924);
             SkinHeads.draw(name, rx0 + 7, ry + 5, 18);
             Draw.circle(rx0 + 34, ry + 14, 2.5f, 0xFF4CFF7A);
             UFont.MEDIUM.middle(name, rx0 + 42, ry + 14, 9.5f, Theme.TEXT);
+            if (com.github.gabrielnxt99pixel.umbra.online.UmbraBadge.tem(name)) {
+                Draw.image("umbra_badge.png", rx0 + 46 + UFont.MEDIUM.width(name, 9.5f), ry + 8, 12, 12, 0xFFFFFFFF);
+            }
             float dx = rx0 + colW - 22;
             Draw.icon("trash", dx, ry + 8, 12, hover(dx - 3, ry, 18, 28) ? Theme.RED : Theme.DIM);
             hit(dx - 3, ry, 18, 28, () -> {
@@ -705,6 +716,127 @@ public final class ClickGuiScreen extends UScreen {
         }
         unclip();
         endScissor();
+    }
+
+    // ---------------- perfil do amigo ----------------
+    private String perfil;
+    private float perfilGiro = 20f;
+
+    private void drawPerfil(float dt) {
+        final String n = perfil;
+        Draw.rect(0, 0, vw, vh, 0xB0000000);
+        hit(0, 0, vw, vh, () -> perfil = null);
+        float w = 440, h = 280, x = (vw - w) / 2f, y = (vh - h) / 2f;
+        hit(x, y, w, h, () -> { });
+        Draw.glow(x, y, w, h, 16, 0x55FFC53D);
+        Draw.panel(x, y, w, h, 12, 0xF5141210, 0xFFE0B03F);
+        Draw.moldura(x, y, w, h, 12);
+
+        // boneco 3D girando
+        float mw = 160, mx0 = x + 14, my0 = y + 14, mh = h - 28;
+        Draw.panel(mx0, my0, mw, mh, 10, 0xFF0F0D09, 0xFF3A3020);
+        Draw.glow(mx0 + mw / 2f - 10, my0 + mh * 0.45f - 10, 20, 20, mw * 0.35f, 0x40FFC53D);
+        perfilGiro += dt * 35f;
+        net.minecraft.util.ResourceLocation skin = null;
+        boolean fino = false;
+        try {
+            Object[] sk = com.github.gabrielnxt99pixel.umbra.online.PerfilSkins.skin(n);
+            skin = (net.minecraft.util.ResourceLocation) sk[0];
+            fino = (Boolean) sk[1];
+        } catch (Throwable ignored) {
+        }
+        if (skin == null) skin = net.minecraft.client.resources.DefaultPlayerSkin.getDefaultSkinLegacy();
+        String capaId = com.github.gabrielnxt99pixel.umbra.online.UmbraOnline.capaDe(n);
+        net.minecraft.util.ResourceLocation capa = null;
+        try {
+            capa = com.github.gabrielnxt99pixel.umbra.online.UmbraCapes.textura(capaId);
+        } catch (Throwable ignored) {
+        }
+        Draw.round(mx0 + mw * 0.22f, my0 + mh - 22, mw * 0.56f, 6, 3, 0x55000000);
+        try {
+            com.github.gabrielnxt99pixel.umbra.cosmetics.BonecoSkin.desenhar(skin, fino, capa, mx0 + mw / 2f, my0 + mh - 20,
+                    mh * 0.78f, perfilGiro, 8f, com.github.gabrielnxt99pixel.umbra.cosmetics.BonecoSkin.Pose.parado());
+        } catch (Throwable ignored) {
+        }
+        Draw.begin();
+
+        // informacoes
+        float rx = mx0 + mw + 18, ry = y + 22, rw = x + w - 16 - rx;
+        UFont.SEMIBOLD.draw(UFont.SEMIBOLD.trim(n, 20, rw - 40), rx, ry, 20, 0xFFFFFFFF);
+        float fx = x + w - 38, fy = y + 16;
+        boolean fh = hover(fx, fy, 24, 24);
+        Draw.panel(fx, fy, 24, 24, 12, fh ? 0xFF2A2417 : 0xFF16140E, fh ? 0xFFFFD36B : 0xFF5E4E2A);
+        Draw.icon("close", fx + 6, fy + 6, 12, fh ? 0xFFFFFFFF : Theme.MUTED);
+        hit(fx, fy, 24, 24, () -> { perfil = null; clickSound(); });
+
+        float aw = UFont.MEDIUM.width("Amigo", 8.5f) + 14;
+        Draw.round(rx, ry + 30, aw, 15, 7, 0x334CFF7A);
+        UFont.MEDIUM.center("Amigo", rx + aw / 2f, ry + 33, 8.5f, 0xFF4CFF7A);
+        Draw.divisor(rx, ry + 54, rw, 0x55F2C94C);
+
+        float ly = ry + 66;
+        boolean umbra = com.github.gabrielnxt99pixel.umbra.online.UmbraBadge.tem(n);
+        if (umbra) {
+            Draw.image("umbra_badge.png", rx, ly - 1, 14, 14, 0xFFFFFFFF);
+            UFont.MEDIUM.draw("Usando o UMBRA Client agora", rx + 20, ly, 10, 0xFFFFD36B);
+        } else {
+            Draw.circle(rx + 7, ly + 6, 4, 0xFFF0525A);
+            UFont.MEDIUM.draw("Fora do UMBRA agora", rx + 20, ly, 10, Theme.MUTED);
+        }
+        ly += 24;
+        String servidor = null, perto = null;
+        try {
+            if (mc.getNetHandler() != null) {
+                net.minecraft.client.network.NetworkPlayerInfo info = mc.getNetHandler().getPlayerInfo(n);
+                if (info != null) servidor = "No mesmo servidor que você  •  " + info.getResponseTime() + " ms";
+            }
+            if (mc.theWorld != null && mc.thePlayer != null) {
+                net.minecraft.entity.player.EntityPlayer p = mc.theWorld.getPlayerEntityByName(n);
+                if (p != null && p != mc.thePlayer) {
+                    float vida = p.getHealth() + p.getAbsorptionAmount();
+                    perto = "Perto de você  •  " + Math.round(mc.thePlayer.getDistanceToEntity(p)) + " m  •  "
+                            + (Math.round(vida * 2) / 2f) + " de vida";
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        Draw.icon("globe", rx, ly - 1, 13, servidor != null ? Theme.GREEN : Theme.DIM);
+        UFont.REGULAR.draw(servidor != null ? servidor : "Não está no seu servidor", rx + 20, ly, 10, servidor != null ? Theme.TEXT : Theme.MUTED);
+        ly += 22;
+        if (perto != null) {
+            Draw.icon("compass", rx, ly - 1, 13, Theme.GOLD_LIGHT);
+            UFont.REGULAR.draw(UFont.REGULAR.trim(perto, 10, rw - 20), rx + 20, ly, 10, Theme.TEXT);
+            ly += 22;
+        }
+        String capaNome = null;
+        if (capaId != null && !capaId.isEmpty()) {
+            capaNome = capaId;
+            try {
+                for (String[] c : com.github.gabrielnxt99pixel.umbra.online.UmbraCapes.lista()) if (c[0].equals(capaId)) capaNome = c[1];
+            } catch (Throwable ignored) {
+            }
+        }
+        Draw.icon("cape", rx, ly - 1, 13, capaNome != null ? Theme.GOLD_LIGHT : Theme.DIM);
+        UFont.REGULAR.draw(capaNome != null ? "Capa: " + capaNome : (umbra ? "Sem capa" : "Capa: só aparece com o UMBRA aberto"),
+                rx + 20, ly, 10, capaNome != null ? Theme.TEXT : Theme.MUTED);
+
+        // botoes
+        float by = y + h - 46, bw = (rw - 8) / 2f;
+        boolean rh = hover(rx, by, bw, 32);
+        Draw.panel(rx, by, bw, 32, 9, rh ? 0xFF3A1A1A : 0xFF16140E, rh ? Theme.RED : 0xFF6A3030);
+        Draw.icon("trash", rx + 14, by + 10, 12, Theme.RED);
+        UFont.MEDIUM.middle("Remover amigo", rx + 32, by + 16, 9.5f, rh ? 0xFFFFFFFF : Theme.TEXT);
+        hit(rx, by, bw, 32, () -> {
+            Umbra.friends().remove(n);
+            say(n + " removed.", true);
+            perfil = null;
+            clickSound();
+        });
+        float b2 = rx + bw + 8;
+        boolean ch = hover(b2, by, bw, 32);
+        Draw.panel(b2, by, bw, 32, 9, ch ? 0xFFFFCC55 : 0xFFE0AB2F, 0xFFFFD36B);
+        UFont.MEDIUM.center("Fechar", b2 + bw / 2f, by + 10, 10, 0xFFFFFFFF);
+        hit(b2, by, bw, 32, () -> { perfil = null; clickSound(); });
     }
 
     private void addFriend() {
@@ -894,6 +1026,10 @@ public final class ClickGuiScreen extends UScreen {
             if (code == Keyboard.KEY_ESCAPE) binding = null;
             else if (code == Keyboard.KEY_BACK || code == Keyboard.KEY_DELETE) setBind(0);
             else if (code != 0) setBind(code);
+            return;
+        }
+        if (perfil != null && code == Keyboard.KEY_ESCAPE) {
+            perfil = null;
             return;
         }
         if (tab == T_TEXTURES && com.github.gabrielnxt99pixel.umbra.texturas.UmbraTexturasPanel.tecla(c, code)) return;

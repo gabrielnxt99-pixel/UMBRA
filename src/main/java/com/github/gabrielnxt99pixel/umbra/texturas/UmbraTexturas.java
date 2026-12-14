@@ -199,6 +199,92 @@ public final class UmbraTexturas {
             }
             LISTAS[c] = Collections.unmodifiableList(l);
         }
+        carregarConjuntos();
+    }
+
+    // ------------------------------------------------------------------ conjuntos (aba Conjunto)
+
+    /** um texture pack inteiro: a variante dele em cada categoria (null = o pack nao tem esse item) */
+    public static final class Conjunto {
+        public final String id, nome;
+        public final Variante[] itens = new Variante[TOTAL];
+        public int quantidade;
+
+        Conjunto(String id, String nome) {
+            this.id = id;
+            this.nome = nome;
+        }
+    }
+
+    private static volatile List<Conjunto> CONJUNTOS = Collections.emptyList();
+
+    public static List<Conjunto> conjuntos() {
+        return CONJUNTOS;
+    }
+
+    private static void carregarConjuntos() {
+        List<Conjunto> out = new ArrayList<Conjunto>();
+        for (String linha : lerLinhas(new ResourceLocation("umbra", "textures/texturas/conjuntos.txt"))) {
+            String t = linha.trim();
+            if (t.isEmpty() || t.startsWith("#")) continue;
+            String id = t, nome = null;
+            int bar = t.indexOf('|');
+            if (bar >= 0) {
+                id = t.substring(0, bar).trim();
+                nome = t.substring(bar + 1).trim();
+            }
+            Conjunto k = new Conjunto(id, nome == null || nome.isEmpty() ? bonito(id) : nome);
+            for (int c = 0; c < TOTAL; c++) {
+                k.itens[c] = achar(c, id);
+                if (k.itens[c] != null) k.quantidade++;
+            }
+            if (k.quantidade > 0) out.add(k);
+        }
+        CONJUNTOS = Collections.unmodifiableList(out);
+    }
+
+    /** true se todos os itens do conjunto estao equipados agora */
+    public static boolean conjuntoEquipado(Conjunto k) {
+        if (k == null) return false;
+        for (int c = 0; c < TOTAL; c++) if (k.itens[c] != null && !k.id.equals(escolhido(c))) return false;
+        return true;
+    }
+
+    /** true se algum item do conjunto esta equipado */
+    public static boolean conjuntoEmUso(Conjunto k) {
+        if (k == null) return false;
+        for (int c = 0; c < TOTAL; c++) if (k.itens[c] != null && k.id.equals(escolhido(c))) return true;
+        return false;
+    }
+
+    /** equipa todos os itens do conjunto de uma vez (as categorias que o pack nao tem ficam como estao) */
+    public static void equiparConjunto(Conjunto k) {
+        trocarConjunto(k, true);
+    }
+
+    /** volta ao padrao as categorias que estao com um item desse conjunto */
+    public static void removerConjunto(Conjunto k) {
+        trocarConjunto(k, false);
+    }
+
+    private static void trocarConjunto(Conjunto k, boolean equipar) {
+        if (k == null) return;
+        garantirConfig();
+        boolean blocos = false;
+        for (int c = 0; c < TOTAL; c++) {
+            if (k.itens[c] == null) continue;
+            String antes = escolhido(c), depois = equipar ? k.id : (k.id.equals(antes) ? "" : antes);
+            if (antes.equals(depois)) continue;
+            escolhido[c] = depois;
+            if (c == BEDROCK || c == ENDSTONE) blocos = true;
+        }
+        resolverTodas();
+        salvar();
+        if (blocos) {
+            preparaBloco(BEDROCK);
+            preparaBloco(ENDSTONE);
+            reconstruirChunks();
+        }
     }
 
     private static String bonito(String arq) {

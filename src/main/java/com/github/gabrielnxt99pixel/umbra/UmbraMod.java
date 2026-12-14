@@ -57,6 +57,7 @@ public class UmbraMod {
     public void onTick(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
         Minecraft mc = Minecraft.getMinecraft();
+        com.github.gabrielnxt99pixel.umbra.online.UmbraIcone.aplicar();
 
         if (++ticks % 20 == 0) {
             // a cada 1 segundo: se voce trocou de capa no menu, avisa os outros

@@ -1,0 +1,63 @@
+# UMBRA - aba Textures - Conjunto
+# Cada linha e um texture pack: o id e o mesmo nome de arquivo usado nas outras pastas.
+#   id | Nome que aparece no menu
+# Equipar o conjunto troca todos os itens que existem com esse id (espada, machado, picareta, maca,
+# ender pearl, bedrock, endstone, pocao e armadura).
+crashw | Crashw
+draill_blue | Draill Blue
+friedel_golden | Friedel Golden
+gray_mashup | Gray Mashup
+ranked_black_white | Ranked Black White
+teydum_2k | Teydum 2k
+autism_pack | Autism Pack
+highfps_black | HighFps Black
+marijuana | Marijuana
+moullen_edit | Moullen Edit
+ovo_private | OVO Private
+rose_moon | Rose Moon
+royal_revamp | Royal Revamp
+rumo_ao_milenio | Rumo ao Milenio
+xitey_edit | Xitey Edit
+agreenbithia | Agreenbithia
+alxz_x | Alxz X
+boquete_remake | Boquete Remake
+fsaadyy_white | Fsaadyy White
+goza_e_dorme | Goza e Dorme
+nekoxz | Nekoxz
+purple | Purple
+team_flop_1 | Team Flop 1
+th_pinky | TH Pinky
+ultimate_espada_longa | Ultimate Espada Longa
+vamp_purple | Vamp Purple
+zickzack_v7 | Zickzack v7
+4edx | 4edx
+aphotic_edit | Aphotic Edit
+bblack | BBlack
+bulbasau | Bulbasau
+coachdaghost | CoachDaGhost
+hunna | Hunna
+pushlightt | PushLightt
+qq0_blue | qq0 Blue
+stk_black | STK Black
+uqqlx_factions | Uqqlx Factions
+5171_release | 5171 Release
+b_blue | B Blue
+brown | Brown
+deepblue_zz | Deepblue zz
+mannaro | Mannaro
+mnr | MNR
+th_black | TH Black
+thalles_ice | Thalles Ice
+white_label | White Label
+black_label | Black Label
+blue_label | Blue Label
+blue_rmk | Blue Rmk
+grayyy | Grayyy
+pink_dream | Pink Dream
+pinto | Pinto
+red_label | Red Label
+regedit | Regedit
+ros | Rosé
+isturfy_beum | Isturfy Beum
+lipe_2k26 | Lipe 2k26
+lipe_black | Lipe Black

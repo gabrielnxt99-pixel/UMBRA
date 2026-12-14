@@ -149,12 +149,18 @@ public final class NameTagsModule extends Module implements ModuleManager.World3
         boolean amigo = Umbra.friends().isFriend(p.getGameProfile().getName());
         boolean friend = !glad && FRIENDS.value && amigo;
         float dot = friend ? 7 : 0;
-        float gap = hp != null ? 6 : 0, w = dot + nameW + gap + hpW, h = 13, x = -w / 2f;
+        boolean selo = com.github.gabrielnxt99pixel.umbra.online.UmbraBadge.tem(p.getGameProfile().getName());
+        float seloW = selo ? 10 : 0;
+        float gap = hp != null ? 6 : 0, w = dot + seloW + nameW + gap + hpW, h = 13, x = -w / 2f;
         Draw.round(x - 5, -h, w + 10, h, 3.5f, 0xA0101016);
         if (friend) {
             Draw.border(x - 5, -h, w + 10, h, 3.5f, 0xCC4CFF7A);
             Draw.circle(x + 2, -h / 2f, 2.2f, 0xFF4CFF7A);
             x += dot;
+        }
+        if (selo) {
+            Draw.image("umbra_badge.png", x, -h + 2.5f, 8.5f, 8.5f, 0xFFFFFFFF);
+            x += seloW;
         }
         if (glad) UFont.MEDIUM.draw(name, x, -h + 2.2f, size, amigo ? 0xFF4CFF7A : 0xFFFF4B4B);
         else UFont.MEDIUM.drawMC(name, x, -h + 2.2f, size, 0xFFFFFFFF);

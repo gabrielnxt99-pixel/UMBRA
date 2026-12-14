@@ -1,6 +1,7 @@
 package com.github.gabrielnxt99pixel.umbra.texturas;
 
 import com.github.gabrielnxt99pixel.umbra.cosmetics.BonecoSkin;
+import com.github.gabrielnxt99pixel.umbra.texturas.UmbraTexturas.Conjunto;
 import com.github.gabrielnxt99pixel.umbra.texturas.UmbraTexturas.Variante;
 import com.umbra.Umbra;
 import com.umbra.render.Draw;
@@ -31,11 +32,19 @@ public final class UmbraTexturasPanel {
     private static final String[] PECAS = {"Conjunto", "Capacete", "Peitoral", "Calça", "Botas"};
     private static final int[] PECAS_BITS = {BonecoSkin.CONJUNTO, BonecoSkin.CAPACETE, BonecoSkin.PEITORAL, BonecoSkin.CALCA, BonecoSkin.BOTAS};
     private static final float GAP = 10;
+    /** aba extra depois das categorias: Conjunto (um texture pack inteiro de uma vez) */
+    private static final int CONJ = UmbraTexturas.TOTAL, ABAS = UmbraTexturas.TOTAL + 1;
+    /** ordem dos itens na grade 3x3 do conjunto */
+    private static final int[] ORDEM_CONJ = {UmbraTexturas.ESPADA, UmbraTexturas.MACHADO, UmbraTexturas.PICARETA,
+            UmbraTexturas.MACA, UmbraTexturas.PEROLA, UmbraTexturas.POCAO, UmbraTexturas.BEDROCK, UmbraTexturas.ENDSTONE,
+            UmbraTexturas.ARMADURA};
+    private static final List<Conjunto> filtradaConj = new ArrayList<Conjunto>();
+    private static List<Conjunto> filtroConjLista = null;
 
     // ---------- estado ----------
     private static int aba = 0, pagina = 0, paginas = 1, pecas = 0;
     /** variante selecionada em cada categoria (null = ainda nao escolheu: mostra a equipada) */
-    private static final String[] selecionado = new String[UmbraTexturas.TOTAL];
+    private static final String[] selecionado = new String[UmbraTexturas.TOTAL + 1];
     private static String busca = "";
     private static boolean buscaAtiva = false, girando = false;
     private static float giro = 25f, incl = 8f, ultimoX, ultimoY;
@@ -54,7 +63,7 @@ public final class UmbraTexturasPanel {
     // ---------- layout atual ----------
     private static float L, T, Wd, Ht, prevW, gx, gy, gw, gh, cw, ch, k, telaH, mxv, myv;
     private static int cols, porPagina;
-    private static final float[] pilX = new float[UmbraTexturas.TOTAL], pilW = new float[UmbraTexturas.TOTAL];
+    private static final float[] pilX = new float[UmbraTexturas.TOTAL + 1], pilW = new float[UmbraTexturas.TOTAL + 1];
     private static float pilY, pilFonte;
     private static final ResourceLocation[] armaduraPrevia = new ResourceLocation[2];
 
@@ -79,17 +88,59 @@ public final class UmbraTexturasPanel {
         ultimoMs = agora;
         if (!girando) giro += dt * 32f;
         atualizarFiltro();
-        painelPrevia(agora);
+        if (aba == CONJ) painelPreviaConj(agora);
+        else painelPrevia(agora);
         painelDireito(agora);
         semTesoura();
     }
 
+    private static String nomeAba(int i) {
+        return i == CONJ ? "Conjunto" : UmbraTexturas.NOME[i];
+    }
+
+    /** conjunto equipado por inteiro agora (o primeiro), ou null */
+    private static Conjunto conjEquipado() {
+        for (Conjunto k : UmbraTexturas.conjuntos()) if (UmbraTexturas.conjuntoEquipado(k)) return k;
+        return null;
+    }
+
+    private static Conjunto acharConj(String id) {
+        if (id == null || id.isEmpty()) return null;
+        for (Conjunto k : UmbraTexturas.conjuntos()) if (k.id.equals(id)) return k;
+        return null;
+    }
+
+    private static String selConj() {
+        if (selecionado[CONJ] != null) return selecionado[CONJ];
+        Conjunto e = conjEquipado();
+        if (e != null) return e.id;
+        List<Conjunto> l = UmbraTexturas.conjuntos();
+        return l.isEmpty() ? "" : l.get(0).id;
+    }
+
+    private static int qtdFiltrada() {
+        return aba == CONJ ? filtradaConj.size() : filtrada.size();
+    }
+
     private static String sel() {
+        if (aba == CONJ) return selConj();
         String s = selecionado[aba];
         return s != null ? s : UmbraTexturas.escolhido(aba);
     }
 
     private static void atualizarFiltro() {
+        if (aba == CONJ) {
+            List<Conjunto> lc = UmbraTexturas.conjuntos();
+            if (filtroAba == aba && busca.equals(filtroBusca) && filtroConjLista == lc) return;
+            filtroAba = aba;
+            filtroBusca = busca;
+            filtroConjLista = lc;
+            filtradaConj.clear();
+            String b = busca.trim().toLowerCase();
+            for (Conjunto k : lc) if (b.isEmpty() || k.nome.toLowerCase().contains(b) || k.id.contains(b)) filtradaConj.add(k);
+            nomesW = -1;
+            return;
+        }
         List<Variante> lista = UmbraTexturas.lista(aba);
         if (filtroAba == aba && busca.equals(filtroBusca) && filtroLista == lista) return;
         filtroAba = aba;
@@ -229,17 +280,17 @@ public final class UmbraTexturasPanel {
 
         // sub-abas: largura de cada uma pelo tamanho do nome, encolhendo a fonte se nao couber
         pilY = y + 66;
-        float pg = 6, disp = w - 32 - pg * (UmbraTexturas.TOTAL - 1), natural = 0;
-        for (int i = 0; i < UmbraTexturas.TOTAL; i++) natural += UFont.MEDIUM.width(UmbraTexturas.NOME[i], 12) + 22;
+        float pg = 6, disp = w - 32 - pg * (ABAS - 1), natural = 0;
+        for (int i = 0; i < ABAS; i++) natural += UFont.MEDIUM.width(nomeAba(i), 12) + 22;
         float esc = Math.min(1.25f, disp / natural);
         pilFonte = Math.max(7.5f, Math.min(12f, 12f * esc));
         float px = x + 16;
-        for (int i = 0; i < UmbraTexturas.TOTAL; i++) {
+        for (int i = 0; i < ABAS; i++) {
             pilX[i] = px;
-            pilW[i] = (UFont.MEDIUM.width(UmbraTexturas.NOME[i], 12) + 22) * esc;
+            pilW[i] = (UFont.MEDIUM.width(nomeAba(i), 12) + 22) * esc;
             px += pilW[i] + pg;
         }
-        for (int i = 0; i < UmbraTexturas.TOTAL; i++) {
+        for (int i = 0; i < ABAS; i++) {
             boolean s = aba == i, em = in(mxv, myv, pilX[i], pilY, pilW[i], 32);
             if (s) {
                 Draw.glow(pilX[i], pilY, pilW[i], 32, 6, 0x55FFC53D);
@@ -247,9 +298,10 @@ public final class UmbraTexturasPanel {
             } else {
                 Draw.panel(pilX[i], pilY, pilW[i], 32, 16, em ? 0xFF252016 : CARTAO, BORDA);
             }
-            UFont.MEDIUM.center(UmbraTexturas.NOME[i], pilX[i] + pilW[i] / 2f, pilY + 16 - UFont.MEDIUM.height(pilFonte) / 2f,
+            UFont.MEDIUM.center(nomeAba(i), pilX[i] + pilW[i] / 2f, pilY + 16 - UFont.MEDIUM.height(pilFonte) / 2f,
                     pilFonte, s ? ESCURO : TEXTO);
-            if (!s && !UmbraTexturas.escolhido(i).isEmpty()) Draw.circle(pilX[i] + pilW[i] - 9, pilY + 8, 3, 0xFF3DDC84);
+            boolean marcado = i == CONJ ? conjEquipado() != null : !UmbraTexturas.escolhido(i).isEmpty();
+            if (!s && marcado) Draw.circle(pilX[i] + pilW[i] - 9, pilY + 8, 3, 0xFF3DDC84);
         }
 
         // grade em paginas
@@ -260,8 +312,13 @@ public final class UmbraTexturasPanel {
         int linhas = Math.max(1, Math.round((gh + GAP) / (ch + GAP)));
         if (linhas * (ch + GAP) - GAP > gh) ch = (gh - GAP * (linhas - 1)) / linhas;
         porPagina = cols * linhas;
-        paginas = Math.max(1, (filtrada.size() + porPagina - 1) / porPagina);
+        paginas = Math.max(1, (qtdFiltrada() + porPagina - 1) / porPagina);
         pagina = Math.max(0, Math.min(pagina, paginas - 1));
+        if (aba == CONJ) {
+            gradeConj(ms);
+            rodape(x, y, w, h);
+            return;
+        }
         if (nomesW != cw) {
             nomesW = cw;
             nomesCortados.clear();
@@ -305,20 +362,138 @@ public final class UmbraTexturasPanel {
             }
         }
 
-        // rodape: pasta + paginas
+        rodape(x, y, w, h);
+    }
+
+    /** rodape: quantidade + paginas */
+    private static void rodape(float x, float y, float w, float h) {
         float ry = y + h - 36;
         Draw.divisor(x + 16, ry - 4, w - 32, 0x44F2C94C);
-        int total = UmbraTexturas.lista(aba).size();
+        int total = aba == CONJ ? UmbraTexturas.conjuntos().size() : UmbraTexturas.lista(aba).size();
         if (textoPag != pagina || textoPags != paginas || textoTotal != total) {
             textoPag = pagina; textoPags = paginas; textoTotal = total;
             textoPagina = "Página " + (pagina + 1) + " de " + paginas;
         }
-        UFont.REGULAR.draw(total == 0 ? "Nenhuma variante ainda (pasta texturas/" + UmbraTexturas.PASTA[aba] + ")"
-                : total + (total == 1 ? " variante" : " variantes"), x + 18, ry + 9, 11, APAGADO);
+        String qtd = aba == CONJ ? (total == 0 ? "Nenhum conjunto (texturas/conjuntos.txt)" : total + (total == 1 ? " conjunto" : " conjuntos"))
+                : total == 0 ? "Nenhuma variante ainda (pasta texturas/" + UmbraTexturas.PASTA[aba] + ")"
+                : total + (total == 1 ? " variante" : " variantes");
+        UFont.REGULAR.draw(qtd, x + 18, ry + 9, 11, APAGADO);
         float aw = 26, ax2 = x + w - 16 - aw, ax1 = ax2 - aw - 8 - UFont.MEDIUM.width(textoPagina, 12) - 16;
         seta(ax1, ry + 2, aw, "arrow_left", pagina > 0);
         UFont.MEDIUM.center(textoPagina, (ax1 + aw + ax2) / 2f, ry + 8, 12, TEXTO);
         seta(ax2, ry + 2, aw, "arrow_right", pagina < paginas - 1);
+    }
+
+    // ---------------- Conjunto ----------------
+
+    /** previa do conjunto: grade 3x3 com todos os itens do pack + Equipar/Remover */
+    private static void painelPreviaConj(long ms) {
+        float x = L, y = T, w = prevW, h = Ht;
+        Draw.glow(x, y, w, h, 12, 0x55FFC53D);
+        Draw.panel(x, y, w, h, 12, 0xFF14120C, 0xFFE0B03F);
+        Draw.moldura(x, y, w, h, 12);
+        float areaH = h - 150, cx = x + w / 2f;
+        Conjunto k = acharConj(selConj());
+
+        Draw.glow(cx - 12, y + areaH * 0.5f - 12, 24, 24, w * 0.34f, 0x40FFC53D);
+        if (k == null) {
+            UFont.REGULAR.center("Nenhum conjunto", cx, y + areaH / 2f - 6, 12, APAGADO);
+        } else {
+            float lado = Math.min(w - 36, areaH - 24), cel = (lado - 2 * 8) / 3f;
+            float gx0 = cx - lado / 2f, gy0 = y + (areaH - lado) / 2f;
+            for (int i = 0; i < 9; i++) {
+                float tx = gx0 + (i % 3) * (cel + 8), ty = gy0 + (i / 3) * (cel + 8);
+                celulaConj(k, ORDEM_CONJ[i], tx, ty, cel, ms, true);
+            }
+        }
+
+        float iy = y + areaH + 6;
+        Draw.divisor(x + 16, iy - 4, w - 32, 0x66F2C94C);
+        UFont.SEMIBOLD.center(UFont.SEMIBOLD.trim(k == null ? "-" : k.nome, 15, w - 20), cx, iy + 4, 15, TEXTO);
+        boolean eq = UmbraTexturas.conjuntoEquipado(k), uso = UmbraTexturas.conjuntoEmUso(k);
+        String estado = k == null ? "" : eq ? "Conjunto equipado (" + k.quantidade + " itens)"
+                : k.quantidade + " de " + UmbraTexturas.TOTAL + " itens  •  clique em Equipar";
+        UFont.MEDIUM.center(estado, cx, iy + 23, 11, eq ? 0xFF3DDC84 : OURO_CLARO);
+
+        float by = y + h - 48, bw = (w - 30) / 2f;
+        boolean podeEquipar = k != null && !eq;
+        boolean emE = in(mxv, myv, x + 12, by, bw, 36);
+        if (podeEquipar) Draw.glow(x + 12, by, bw, 36, 8, 0x55FFC53D);
+        Draw.panel(x + 12, by, bw, 36, 10, podeEquipar ? (emE ? 0xFFFFCC55 : 0xFFE0AB2F) : 0xFF2C271E, 0xFFFFD36B);
+        botaoConteudo(x + 12, by, bw, "check", "Equipar", podeEquipar ? 0xFFFFFFFF : APAGADO);
+        boolean emD = in(mxv, myv, x + 18 + bw, by, bw, 36);
+        Draw.panel(x + 18 + bw, by, bw, 36, 10, emD && uso ? 0xFF252016 : 0xFF16140E, uso ? 0xFF80704A : 0xFF2F2B22);
+        botaoConteudo(x + 18 + bw, by, bw, "refresh", "Remover", uso ? TEXTO : APAGADO);
+    }
+
+    /** uma celula com o item c do conjunto (ou vazia se o pack nao tem) */
+    private static void celulaConj(Conjunto k, int c, float x, float y, float tam, long ms, boolean grande) {
+        Variante v = k.itens[c];
+        Draw.round(x, y, tam, tam, grande ? 7 : 4, v != null ? 0xFF1E1A12 : 0xFF100E0A);
+        if (v == null) {
+            if (grande) UFont.REGULAR.center("—", x + tam / 2f, y + tam / 2f - 6, 11, 0xFF4A4232);
+            return;
+        }
+        float pad = tam * 0.14f;
+        if (c == UmbraTexturas.ARMADURA) {
+            TextureAtlasSprite ic = v.icones[1] != null ? v.icones[1] : null;
+            if (ic != null) {
+                sprite(ic, x + pad, y + pad, tam - pad * 2, 0xFFFFFFFF);
+            } else {
+                tesoura(x, y, tam, tam);
+                armaduraDe(v);
+                BonecoSkin.desenharComArmadura(skin(), fino(), armaduraPrevia[0], armaduraPrevia[1], BonecoSkin.CONJUNTO,
+                        x + tam / 2f, y + tam - tam * 0.06f, tam * 0.9f, 25f + (grande ? (ms % 9000) / 9000f * 360f : 0f), 8f, null);
+                semTesoura();
+                Draw.begin();
+            }
+        } else {
+            desenharTextura(c, v, x + pad, y + pad, tam - pad * 2);
+        }
+    }
+
+    private static void gradeConj(long ms) {
+        String s = selConj();
+        if (nomesW != cw) {
+            nomesW = cw;
+            nomesCortados.clear();
+            for (Conjunto k : filtradaConj) nomesCortados.add(UFont.MEDIUM.trim(k.nome, 12, cw - 10));
+        }
+        int ini = pagina * porPagina, fim = Math.min(filtradaConj.size(), ini + porPagina);
+        for (int i = ini; i < fim; i++) {
+            Conjunto k = filtradaConj.get(i);
+            int p = i - ini;
+            float cx = gx + (p % cols) * (cw + GAP), cy = gy + (p / cols) * (ch + GAP);
+            boolean selec = k.id.equals(s), isEq = UmbraTexturas.conjuntoEquipado(k), em = in(mxv, myv, cx, cy, cw, ch);
+            if (selec) Draw.glow(cx, cy, cw, ch, 8, 0x66FFC53D);
+            Draw.panel(cx, cy, cw, ch, 10, em && !selec ? 0xFF231F15 : CARTAO, selec ? 0xFFFFE5A8 : (em ? 0xFF786434 : BORDA));
+
+            // mini grade 3x3 com os itens do pack
+            float ih = ch - 24, lado = Math.min(cw - 16, ih - 8), cel = (lado - 2 * 3) / 3f;
+            float gx0 = cx + (cw - lado) / 2f, gy0 = cy + (ih - lado) / 2f + 3;
+            for (int j = 0; j < 9; j++) {
+                int c = ORDEM_CONJ[j];
+                if (c == UmbraTexturas.ARMADURA && (k.itens[c] == null || k.itens[c].icones[1] == null)) {
+                    // sem icone de inventario: so um quadradinho (o boneco aparece na previa grande)
+                    Draw.round(gx0 + (j % 3) * (cel + 3), gy0 + (j / 3) * (cel + 3), cel, cel, 3, k.itens[c] != null ? 0xFF2A2418 : 0xFF100E0A);
+                    if (k.itens[c] != null) Draw.icon("shield", gx0 + (j % 3) * (cel + 3) + cel * 0.2f, gy0 + (j / 3) * (cel + 3) + cel * 0.2f, cel * 0.6f, OURO_CLARO);
+                    continue;
+                }
+                celulaConj(k, c, gx0 + (j % 3) * (cel + 3), gy0 + (j / 3) * (cel + 3), cel, ms, false);
+            }
+
+            UFont.MEDIUM.center(nomesCortados.get(i), cx + cw / 2f, cy + ch - (isEq ? 31 : 20), 12, TEXTO);
+            if (isEq) {
+                float tw = UFont.MEDIUM.width("Equipado", 11) + 14;
+                Draw.round(cx + (cw - tw) / 2f, cy + ch - 16, tw, 14, 5, 0xFFE0AB2F);
+                UFont.MEDIUM.center("Equipado", cx + cw / 2f, cy + ch - 14, 11, 0xFFFFFFFF);
+                Draw.circle(cx + cw - 13, cy + 13, 9, 0xFFFFD36B);
+                Draw.icon("check", cx + cw - 19, cy + 7, 12, 0xFFFFFFFF);
+            }
+            String q = k.quantidade + "/" + UmbraTexturas.TOTAL;
+            Draw.round(cx + 6, cy + 6, UFont.MEDIUM.width(q, 8) + 8, 12, 5, 0xAA000000);
+            UFont.MEDIUM.draw(q, cx + 10, cy + 8, 8, CINZA);
+        }
     }
 
     private static void seta(float x, float y, float w, String icone, boolean ativa) {
@@ -399,8 +574,13 @@ public final class UmbraTexturasPanel {
         // ---- previa / esquerda ----
         float w = prevW, h = Ht, areaH = h - (arm ? 196 : 150);
         float by = T + h - 48, bw = (w - 30) / 2f;
-        if (in(x, y, L + 12, by, bw, 36)) { equipar(); som(); return true; }
-        if (in(x, y, L + 18 + bw, by, bw, 36)) { remover(); som(); return true; }
+        if (aba == CONJ) {
+            if (in(x, y, L + 12, by, bw, 36)) { UmbraTexturas.equiparConjunto(acharConj(selConj())); som(); return true; }
+            if (in(x, y, L + 18 + bw, by, bw, 36)) { UmbraTexturas.removerConjunto(acharConj(selConj())); som(); return true; }
+        } else {
+            if (in(x, y, L + 12, by, bw, 36)) { equipar(); som(); return true; }
+            if (in(x, y, L + 18 + bw, by, bw, 36)) { remover(); som(); return true; }
+        }
         if (arm) {
             for (int i = 0; i < PECAS.length; i++) {
                 retPeca(i, L, T + areaH + 6, w);
@@ -413,7 +593,7 @@ public final class UmbraTexturasPanel {
         float sw = Math.min(210, dw * 0.28f), sx = dx + dw - sw - 16, sy = T + 20;
         buscaAtiva = in(x, y, sx, sy, sw, 30);
         if (buscaAtiva) return true;
-        for (int i = 0; i < UmbraTexturas.TOTAL; i++) {
+        for (int i = 0; i < ABAS; i++) {
             if (in(x, y, pilX[i], pilY, pilW[i], 32)) {
                 if (aba != i) { aba = i; pagina = 0; busca = ""; }
                 som();
@@ -423,6 +603,22 @@ public final class UmbraTexturasPanel {
         float ry = T + Ht - 36, aw = 26, ax2 = dx + dw - 16 - aw, ax1 = ax2 - aw - 8 - UFont.MEDIUM.width(textoPagina, 12) - 16;
         if (in(x, y, ax1, ry + 2, aw, 26)) { if (pagina > 0) { pagina--; som(); } return true; }
         if (in(x, y, ax2, ry + 2, aw, 26)) { if (pagina < paginas - 1) { pagina++; som(); } return true; }
+        if (aba == CONJ) {
+            int ini = pagina * porPagina, fim = Math.min(filtradaConj.size(), ini + porPagina);
+            for (int i = ini; i < fim; i++) {
+                int p = i - ini;
+                float cx = gx + (p % cols) * (cw + GAP), cy = gy + (p / cols) * (ch + GAP);
+                if (in(x, y, cx, cy, cw, ch)) {
+                    Conjunto k = filtradaConj.get(i);
+                    boolean dobro = k.id.equals(selConj());
+                    selecionado[CONJ] = k.id;
+                    if (dobro) UmbraTexturas.equiparConjunto(k); // dois cliques = equipar
+                    som();
+                    return true;
+                }
+            }
+            return true;
+        }
         int ini = pagina * porPagina, fim = Math.min(filtrada.size(), ini + porPagina);
         for (int i = ini; i < fim; i++) {
             int p = i - ini;

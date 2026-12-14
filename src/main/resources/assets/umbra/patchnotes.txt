@@ -1,0 +1,55 @@
+# Patchs de atualizacoes do UMBRA (menu inicial, canto inferior direito)
+# "## NOVA" vira "Build <numero desta versao>". Cada "- " e um topico.
+## NOVA
+- Selo dourado do UMBRA ao lado do nick de quem usa o client, no TAB e na nametag
+- Ícone novo do Minecraft na barra de tarefas (logo do UMBRA)
+- Perfil dos amigos: clique no nick na aba Friends para ver skin 3D, status e capa
+- Botão Patchs de atualizações no menu inicial, com tudo que mudou em cada build
+- Textures: aba Conjunto, equipa todos os itens de um texture pack com um clique
+## 81
+- Banimento do UMBRA trava o client: sai do servidor na hora e fica na tela de banido
+- Prefixo [UMBRA] do chat agora é dourado
+## 79
+- Macro: tempos do /back e do /compactar agora em milissegundos
+## 77
+- Módulo Macro (Factions): /back, /compactar, segurar agachar e quebrar blocos, com HUD
+- Módulo Chat Stack: junta mensagens iguais no chat com contador (2x), (3x)...
+## 74
+- Textures: bordas 3D seguem cada pixel em qualquer resolução, sem reduzir texturas HD
+## 72
+- Textures: Ender Pearls de todos os texture packs
+## 70
+- Comandos no chat: .add friend, .remove friend, .friends e .addall <TAG>
+- NameTags: modo GLAD (só o nick, amigos em verde e inimigos em vermelho)
+- Textures: itens de mais 36 texture packs
+- Textures: corrigido o tamanho de 2 líquidos de poção
+## 66
+- Textures: bordas 3D de itens HD sem falhas
+## 64
+- Textures: itens extraidos de mais 23 texture packs
+- Textures: variantes de Machado
+- Textures: mais 13 armaduras com ícones de inventário
+## 59
+- Aba Textures nova: troca texturas de itens, blocos e armadura na hora, sem recarregar
+- Textures: 27 espadas, 20 maçãs douradas e 13 ender pearls
+- Textures: armaduras Galáxia, Safira, Noite Roxa, Oceano, Veneno, Sombra, Carmim e Magenta
+## 51
+- AutoClicker: segurando o botão, clica em tudo sem travar o hit
+## 50
+- Sistema de admin por chave secreta e banimento (/ub)
+## 49
+- Interfaces em preto e dourado, logo nova e alt manager com o fundo do menu
+## 48
+- Cosméticos: 10 asas, 10 chapeus, 10 auras de mao, 10 auras épicas e o Dragão Dourado Imperial
+## 47
+- Auras: rework de 9 auras e nuvem de tempestade nova
+## 46
+- Auras: 11 auras novas
+## 45
+- Pets: 24 pets novos, tamanho do pet e botão de configurações no menu
+## 44
+- Pets: 8 pets novos (dragão chinês, dragão sombrio, ceifador, buraco negro e mais)
+## 43
+- Skins: Neymar Jr
+## 42
+- Aba Skins com boneco 3D, upload de skin e skins no UMBRA Online

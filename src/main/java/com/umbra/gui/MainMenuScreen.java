@@ -21,7 +21,8 @@ public final class MainMenuScreen extends UScreen {
     private float CW = 138;
 
     private final float[] hoverAnim = new float[5];
-    private float editAnim, bgAnim;
+    private float editAnim, bgAnim, notasAnim;
+    private static final float NOTAS_W = 172, NOTAS_H = 24;
     private long last = System.currentTimeMillis();
 
     private float cardsX() {
@@ -71,6 +72,14 @@ public final class MainMenuScreen extends UScreen {
         Draw.icon("pencil", bx + 13, by + 6, 12, 0xFFFFE7B0);
         UFont.MEDIUM.middle("Edit Profile", bx + 31, by + bh / 2, 8.5f, Theme.TEXT);
 
+        // Patchs de atualizacoes (canto inferior direito)
+        float nx = vw - NOTAS_W - 16, ny = vh - 54;
+        notasAnim = approach(notasAnim, hover(nx, ny, NOTAS_W, NOTAS_H) ? 1f : 0f, dt * 8f);
+        if (notasAnim > 0.01f) Draw.glow(nx, ny, NOTAS_W, NOTAS_H, 8, Draw.alpha(0x80FFD36C, notasAnim));
+        Draw.panel(nx, ny, NOTAS_W, NOTAS_H, NOTAS_H / 2, Draw.mix(0xD915130F, 0xE0403B2F, notasAnim), Draw.mix(0x66F2C94C, 0xCCFFD87C, notasAnim));
+        Draw.icon("file", nx + 13, ny + 6, 12, 0xFFFFE7B0);
+        UFont.MEDIUM.middle("Patchs de atualizações", nx + 31, ny + NOTAS_H / 2, 8.5f, Theme.TEXT);
+
         // footer
         boolean mh = hover(14, vh - 24, 50, 16);
         UFont.REGULAR.draw("Mods", 16, vh - 21, 9, mh ? Theme.TEXT : Theme.DIM);
@@ -110,6 +119,11 @@ public final class MainMenuScreen extends UScreen {
                 open(i);
                 return;
             }
+        }
+        if (in(x, y, vw - NOTAS_W - 16, vh - 54, NOTAS_W, NOTAS_H)) {
+            clickSound();
+            mc.displayGuiScreen(new PatchNotesScreen(this));
+            return;
         }
         float pw = 370, px = (vw - pw) / 2f, bw = 98, bh = 24;
         if (in(x, y, px + pw - bw - 14, 376 + (60 - bh) / 2, bw, bh)) {
