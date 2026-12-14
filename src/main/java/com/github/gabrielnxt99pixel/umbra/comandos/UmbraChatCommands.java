@@ -36,6 +36,7 @@ public final class UmbraChatCommands {
             else if ((cmd.equals("remove") || cmd.equals("del")) && a.length >= 2 && a[1].equalsIgnoreCase("friend")) removeFriend(a.length >= 3 ? a[2] : null);
             else if (cmd.equals("friends")) listar();
             else if (cmd.equals("addall")) addAll(a.length >= 2 ? a[1] : null);
+            else if (cmd.equals("discord")) discord(a.length >= 2 ? t.substring(1).trim().substring(7).trim() : null);
             else ajuda();
         } catch (Throwable e) {
             dizer(EnumChatFormatting.RED + "Erro no comando: " + e.getMessage());
@@ -107,11 +108,48 @@ public final class UmbraChatCommands {
         return sb.toString();
     }
 
+    /** .discord colar (le o link copiado) | .discord <link> | .discord off | .discord */
+    private static void discord(String arg) throws Exception {
+        if (arg != null && (arg.equalsIgnoreCase("colar") || arg.equalsIgnoreCase("paste"))) {
+            // o chat do Minecraft corta em 100 letras e o link e maior: le direto da area de transferencia
+            String c = net.minecraft.client.gui.GuiScreen.getClipboardString();
+            arg = c == null ? "" : c.trim();
+            if (arg.isEmpty()) {
+                dizer(EnumChatFormatting.RED + "A area de transferencia esta vazia. Copie o link do webhook e tente de novo.");
+                return;
+            }
+        }
+        if (arg == null || arg.isEmpty()) {
+            String u = com.github.gabrielnxt99pixel.umbra.online.DiscordPrints.url();
+            if (u == null) dizer("Prints no Discord: " + EnumChatFormatting.RED + "sem link." + EnumChatFormatting.WHITE
+                    + " Copie o link do webhook e digite " + EnumChatFormatting.YELLOW + ".discord colar");
+            else dizer("Prints no Discord: " + EnumChatFormatting.GREEN + "configurado" + EnumChatFormatting.GRAY + " ("
+                    + com.github.gabrielnxt99pixel.umbra.online.DiscordPrints.mascarado(u) + ")"
+                    + (com.umbra.module.impl.DiscordPrintsModule.ligado() ? "" : EnumChatFormatting.RED + " - modulo Discord Prints desligado"));
+            return;
+        }
+        if (arg.equalsIgnoreCase("off") || arg.equalsIgnoreCase("remover")) {
+            com.github.gabrielnxt99pixel.umbra.online.DiscordPrints.definir(null);
+            dizer("Link do Discord removido. Os prints voltam a ser salvos na pasta.");
+            return;
+        }
+        if (!com.github.gabrielnxt99pixel.umbra.online.DiscordPrints.linkValido(arg)) {
+            dizer(EnumChatFormatting.RED + "Isso nao e um link de webhook do Discord (https://discord.com/api/webhooks/...)."
+                    + EnumChatFormatting.WHITE + " Copie o link inteiro e digite " + EnumChatFormatting.YELLOW + ".discord colar");
+            return;
+        }
+        com.github.gabrielnxt99pixel.umbra.online.DiscordPrints.definir(arg);
+        if (com.umbra.module.impl.DiscordPrintsModule.INSTANCIA != null && !com.umbra.module.impl.DiscordPrintsModule.ligado())
+            com.umbra.module.impl.DiscordPrintsModule.INSTANCIA.setEnabled(true);
+        dizer(EnumChatFormatting.GREEN + "Pronto! " + EnumChatFormatting.WHITE + "Agora o F2 manda o print direto pro Discord.");
+    }
+
     private static void ajuda() {
         dizer("Comandos: " + EnumChatFormatting.YELLOW + ".add friend <nick>" + EnumChatFormatting.WHITE + ", "
                 + EnumChatFormatting.YELLOW + ".remove friend <nick>" + EnumChatFormatting.WHITE + ", "
                 + EnumChatFormatting.YELLOW + ".friends" + EnumChatFormatting.WHITE + ", "
-                + EnumChatFormatting.YELLOW + ".addall <TAG>");
+                + EnumChatFormatting.YELLOW + ".addall <TAG>" + EnumChatFormatting.WHITE + ", "
+                + EnumChatFormatting.YELLOW + ".discord colar");
     }
 
     private static void dizer(String s) {

@@ -50,6 +50,7 @@ public final class ModuleManager {
         add(toggleSneak);
         add(chatStack);
         add(new MacroModule());
+        add(new DiscordPrintsModule());
     }
 
     private void add(Module m) {
