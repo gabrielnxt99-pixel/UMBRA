@@ -52,9 +52,9 @@ public abstract class MixinTabBadge {
         long agora = System.currentTimeMillis();
         int alfa = cor & 0xFF000000;
         if (alfa == 0) alfa = 0xFF000000;
-        for (int i = 0; i < nick.length(); i++) {
-            char c = nick.charAt(i);
-            f.drawStringWithShadow(String.valueOf(c), cx, y, alfa | com.umbra.module.impl.NickBrilhanteModule.cor(i, agora));
+        for (int n = 0; n < nick.length(); n++) {
+            char c = nick.charAt(n);
+            f.drawStringWithShadow(String.valueOf(c), cx, y, alfa | com.umbra.module.impl.NickBrilhanteModule.cor(n, agora));
             cx += f.getCharWidth(c);
         }
         return f.drawStringWithShadow(depois, cx, y, cor);
