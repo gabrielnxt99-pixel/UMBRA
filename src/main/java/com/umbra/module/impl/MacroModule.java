@@ -21,8 +21,8 @@ public final class MacroModule extends Module implements ModuleManager.Ticking, 
     private static final Setting BREAK = new Setting("break", "Hold break blocks", true);
     private static final Setting HUD = new Setting("hud", "Show status on screen", true);
     private static final Setting[] SETTINGS = {BACK, COMPACTAR, SNEAK, BREAK, HUD};
-    private static final Slider DELAY_BACK = new Slider("delayBack", "/back every (s)", 1, 120, 1, 5);
-    private static final Slider DELAY_COMPACTAR = new Slider("delayCompactar", "/compactar every (s)", 1, 300, 1, 10);
+    private static final Slider DELAY_BACK = new Slider("delayBackMs", "/back every (ms)", 50, 60000, 50, 5000);
+    private static final Slider DELAY_COMPACTAR = new Slider("delayCompactarMs", "/compactar every (ms)", 50, 120000, 50, 10000);
     private static final Slider[] SLIDERS = {DELAY_BACK, DELAY_COMPACTAR};
 
     private long ultimoBack, ultimoCompactar;
@@ -71,11 +71,11 @@ public final class MacroModule extends Module implements ModuleManager.Ticking, 
             KeyBinding.setKeyBindState(mc.gameSettings.keyBindAttack.getKeyCode(), false);
             segurandoBreak = false;
         }
-        if (BACK.value && agora - ultimoBack >= (long) (DELAY_BACK.value * 1000)) {
+        if (BACK.value && agora - ultimoBack >= (long) DELAY_BACK.value) {
             mc.thePlayer.sendChatMessage("/back");
             ultimoBack = agora;
         }
-        if (COMPACTAR.value && agora - ultimoCompactar >= (long) (DELAY_COMPACTAR.value * 1000)) {
+        if (COMPACTAR.value && agora - ultimoCompactar >= (long) DELAY_COMPACTAR.value) {
             mc.thePlayer.sendChatMessage("/compactar");
             ultimoCompactar = agora;
         }
