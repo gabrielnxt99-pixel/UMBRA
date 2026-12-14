@@ -11,13 +11,14 @@ import java.util.Map;
 
 /**
  * Formato (partes opacas) de uma textura de item, usado para montar as bordas 3D do item na mao.
- * A frente e o verso usam a textura inteira, em qualquer resolucao. Para as bordas, a imagem e lida em blocos de no
- * maximo 64x64 celulas: uma textura 512x512 nao vira milhares de quadradinhos (seria pesado em PC fraco).
+ * Frente, verso e bordas seguem a textura pixel a pixel, em qualquer resolucao (sem reduzir: reduzir deixava as
+ * bordas das texturas HD tortas). Pixels vizinhos na mesma linha/coluna viram uma faixa so, para ficar leve.
  * Lida uma vez por variante e guardada.
  */
 final class Mascara {
 
-    static final int MAX = 64;
+    /** sem limite: a borda segue cada pixel da textura, em qualquer resolucao (igual ao Minecraft) */
+    static final int MAX = 1 << 16;
 
     final int colunas, linhas, larg, alt, celula;
     private final boolean[] cheio;
