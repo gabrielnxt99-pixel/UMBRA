@@ -74,7 +74,7 @@ public final class UmbraOnline {
                     enviarCosmeticos();
                     skinEnviada = -2; // manda a skin de novo nesta conexao
                     atualizarMinhaSkin();
-                    mostrar(EnumChatFormatting.DARK_PURPLE + "[UMBRA] " + EnumChatFormatting.GRAY + "Conectado ao chat do UMBRA.");
+                    mostrar(EnumChatFormatting.GOLD + "[UMBRA] " + EnumChatFormatting.GRAY + "Conectado ao chat do UMBRA.");
                 }
                 @Override public void onMessage(String msg) {
                     if (this == conexao) tratar(msg);
@@ -136,7 +136,8 @@ public final class UmbraOnline {
             com.github.gabrielnxt99pixel.umbra.cosmetics.UmbraCosmetics.receber(new JsonObject());
         } catch (Throwable ignored) {}
         if (motivo == null || motivo.trim().isEmpty()) motivo = "sem motivo";
-        mostrar(EnumChatFormatting.DARK_PURPLE + "[UMBRA] " + EnumChatFormatting.RED + "Você foi banido do UMBRA: " + motivo);
+        mostrar(EnumChatFormatting.GOLD + "[UMBRA] " + EnumChatFormatting.RED + "Você foi banido do UMBRA: " + motivo);
+        UmbraBan.banir(motivo); // sai do servidor na hora e trava o client na tela de banido
         WebSocketClient c = conexao;
         if (c != null) {
             try { c.close(); } catch (Exception ignored) {}
@@ -146,11 +147,11 @@ public final class UmbraOnline {
     /** Manda um comando de admin para o Worker (que confere a permissao e responde com "admin_resp"). */
     public static void enviarAdmin(String cmd, String nick, String motivo, String texto) {
         if (banido) {
-            mostrar(EnumChatFormatting.DARK_PURPLE + "[UMBRA] " + EnumChatFormatting.RED + "Você está banido do UMBRA.");
+            mostrar(EnumChatFormatting.GOLD + "[UMBRA] " + EnumChatFormatting.RED + "Você está banido do UMBRA.");
             return;
         }
         if (conexao == null || !conexao.isOpen()) {
-            mostrar(EnumChatFormatting.DARK_PURPLE + "[UMBRA] " + EnumChatFormatting.RED + "Sem conexão com o UMBRA.");
+            mostrar(EnumChatFormatting.GOLD + "[UMBRA] " + EnumChatFormatting.RED + "Sem conexão com o UMBRA.");
             return;
         }
         JsonObject o = new JsonObject();
@@ -203,7 +204,7 @@ public final class UmbraOnline {
 
     private static void avisoEntrouSaiu(String quem, boolean entrou) {
         String estrela = ehAmigo(quem) ? EnumChatFormatting.GOLD + "\u2605 " : "";
-        mostrar(EnumChatFormatting.DARK_PURPLE + "[UMBRA] " + estrela + EnumChatFormatting.WHITE + quem
+        mostrar(EnumChatFormatting.GOLD + "[UMBRA] " + estrela + EnumChatFormatting.WHITE + quem
                 + (entrou ? EnumChatFormatting.GREEN + " entrou no UMBRA" : EnumChatFormatting.RED + " saiu do UMBRA"));
     }
 
@@ -261,29 +262,30 @@ public final class UmbraOnline {
         }
         if ("kicked".equals(tipo)) {
             proximaEspera = ESPERA_KICK;
-            mostrar(EnumChatFormatting.DARK_PURPLE + "[UMBRA] " + EnumChatFormatting.RED + "Você foi desconectado por um admin: "
+            mostrar(EnumChatFormatting.GOLD + "[UMBRA] " + EnumChatFormatting.RED + "Você foi desconectado por um admin: "
                     + texto(o, "reason") + EnumChatFormatting.GRAY + " (reconectando em 2 minutos)");
             return;
         }
         if ("admin_ok".equals(tipo)) {
-            mostrar(EnumChatFormatting.DARK_PURPLE + "[UMBRA] " + EnumChatFormatting.GREEN + "Conectado como admin.");
+            mostrar(EnumChatFormatting.GOLD + "[UMBRA] " + EnumChatFormatting.GREEN + "Conectado como admin.");
             return;
         }
         if ("admin_invalido".equals(tipo)) {
-            mostrar(EnumChatFormatting.DARK_PURPLE + "[UMBRA] " + EnumChatFormatting.RED + "Chave de admin inválida");
+            mostrar(EnumChatFormatting.GOLD + "[UMBRA] " + EnumChatFormatting.RED + "Chave de admin inválida");
             return;
         }
         if ("admin_resp".equals(tipo)) {
             boolean ok = o.has("ok") && o.get("ok").getAsBoolean();
-            mostrar(EnumChatFormatting.DARK_PURPLE + "[UMBRA] " + (ok ? EnumChatFormatting.GREEN : EnumChatFormatting.RED) + texto(o, "text"));
+            mostrar(EnumChatFormatting.GOLD + "[UMBRA] " + (ok ? EnumChatFormatting.GREEN : EnumChatFormatting.RED) + texto(o, "text"));
             return;
         }
         if ("anuncio".equals(tipo)) {
-            mostrar(EnumChatFormatting.DARK_PURPLE + "[UMBRA] " + EnumChatFormatting.GOLD + "[Anúncio] " + EnumChatFormatting.YELLOW + texto(o, "text"));
+            mostrar(EnumChatFormatting.GOLD + "[UMBRA] " + EnumChatFormatting.GOLD + "[Anúncio] " + EnumChatFormatting.YELLOW + texto(o, "text"));
             return;
         }
 
         if (o.has("online")) {
+            UmbraBan.liberar(); // o Worker aceitou a conexao: se estava banido aqui, foi desbanido
             JsonArray arr = o.getAsJsonArray("online");
             ONLINE.clear();
             ONLINE_LOWER.clear();
@@ -333,7 +335,7 @@ public final class UmbraOnline {
         }
 
         if ("chat".equals(tipo)) {
-            mostrar(EnumChatFormatting.DARK_PURPLE + "[UMBRA] "
+            mostrar(EnumChatFormatting.GOLD + "[UMBRA] "
                     + EnumChatFormatting.WHITE + o.get("name").getAsString()
                     + EnumChatFormatting.GRAY + ": " + o.get("text").getAsString());
         }

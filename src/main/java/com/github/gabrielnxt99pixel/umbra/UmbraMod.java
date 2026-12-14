@@ -30,6 +30,7 @@ public class UmbraMod {
     public void preInit(FMLPreInitializationEvent event) {
         // aba Textures: precisa estar ouvindo antes do atlas ser montado
         UmbraTexturas.iniciar();
+        com.github.gabrielnxt99pixel.umbra.online.UmbraBan.iniciar();
     }
 
     @Mod.EventHandler
