@@ -49,6 +49,7 @@ public final class ModuleManager {
         add(new ToggleSprintModule());
         add(toggleSneak);
         add(chatStack);
+        add(new MacroModule());
     }
 
     private void add(Module m) {
