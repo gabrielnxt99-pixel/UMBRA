@@ -19,6 +19,7 @@ public final class ModuleManager {
     public final NameTagsModule nameTags = new NameTagsModule();
     public final AutoTextModule autoText = new AutoTextModule();
     public final CrosshairModule crosshair = new CrosshairModule();
+    public final ChatStackModule chatStack = new ChatStackModule();
     private final List<Overlay2D> overlays = new ArrayList<>();
     private final List<Frame> frames = new ArrayList<>();
 
@@ -47,6 +48,7 @@ public final class ModuleManager {
         add(new TracersModule());
         add(new ToggleSprintModule());
         add(toggleSneak);
+        add(chatStack);
     }
 
     private void add(Module m) {
