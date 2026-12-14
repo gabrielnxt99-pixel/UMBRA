@@ -62,6 +62,7 @@ public class UmbraMod {
         if (++ticks % 20 == 0) {
             // a cada 1 segundo: se voce trocou de capa no menu, avisa os outros
             UmbraOnline.atualizarMinhaCapa();
+            UmbraOnline.atualizarMeuServidor();
             // e se trocou de skin
             UmbraOnline.atualizarMinhaSkin();
             // e de 5 em 5 minutos confere se saiu versao nova

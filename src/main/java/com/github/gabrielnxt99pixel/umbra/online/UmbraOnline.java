@@ -74,6 +74,8 @@ public final class UmbraOnline {
                     enviarCosmeticos();
                     skinEnviada = -2; // manda a skin de novo nesta conexao
                     atualizarMinhaSkin();
+                    servidorEnviado = null; // e o servidor em que voce esta
+                    atualizarMeuServidor();
                     mostrar(EnumChatFormatting.GOLD + "[UMBRA] " + EnumChatFormatting.GRAY + "Conectado ao chat do UMBRA.");
                 }
                 @Override public void onMessage(String msg) {
@@ -84,6 +86,7 @@ public final class UmbraOnline {
                     ONLINE.clear();
                     ONLINE_LOWER.clear();
                     CAPAS.clear();
+                    SERVIDORES.clear();
                     UmbraSkins.limpar();
                     if (code == FECHA_BANIDO) {
                         // caso a mensagem "banned" nao tenha chegado antes do fechamento
@@ -131,6 +134,7 @@ public final class UmbraOnline {
         ONLINE.clear();
         ONLINE_LOWER.clear();
         CAPAS.clear();
+        SERVIDORES.clear();
         UmbraSkins.limpar();
         try {
             com.github.gabrielnxt99pixel.umbra.cosmetics.UmbraCosmetics.receber(new JsonObject());
@@ -176,6 +180,44 @@ public final class UmbraOnline {
     /** id da capa que esse jogador escolheu no UMBRA, ou null */
     public static String capaDe(String nome) {
         return nome == null ? null : CAPAS.get(nome.toLowerCase());
+    }
+
+    /** servidor de Minecraft em que cada um esta (nick minusculo -> endereco, "singleplayer" ou "" = menu) */
+    private static final Map<String, String> SERVIDORES = new ConcurrentHashMap<String, String>();
+    private static volatile String servidorEnviado;
+
+    /** endereco do servidor em que esse jogador esta, "singleplayer", "" (no menu) ou null (nao sabemos) */
+    public static String servidorDe(String nome) {
+        return nome == null ? null : SERVIDORES.get(nome.toLowerCase());
+    }
+
+    /** o servidor em que VOCE esta agora, no mesmo formato */
+    public static String meuServidor() {
+        try {
+            net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getMinecraft();
+            if (mc.theWorld == null) return "";
+            if (mc.isSingleplayer()) return "singleplayer";
+            net.minecraft.client.multiplayer.ServerData d = mc.getCurrentServerData();
+            if (d == null || d.serverIP == null) return "";
+            String ip = d.serverIP.trim().toLowerCase();
+            if (ip.endsWith(":25565")) ip = ip.substring(0, ip.length() - 6);
+            if (ip.endsWith(".")) ip = ip.substring(0, ip.length() - 1);
+            return ip;
+        } catch (Throwable t) {
+            return "";
+        }
+    }
+
+    /** Avisa o servidor do UMBRA quando voce entra ou sai de um servidor (chamado a cada segundo). */
+    public static void atualizarMeuServidor() {
+        if (conexao == null || !conexao.isOpen()) return;
+        String sv = meuServidor();
+        if (sv.equals(servidorEnviado)) return;
+        JsonObject o = new JsonObject();
+        o.addProperty("type", "server");
+        o.addProperty("server", sv);
+        conexao.send(o.toString());
+        servidorEnviado = sv;
     }
 
     /** Avisa o servidor quando voce troca de capa no menu do UMBRA (chamado a cada segundo). */
@@ -301,6 +343,13 @@ public final class UmbraOnline {
 
         if (o.has("skins") && o.get("skins").isJsonObject()) {
             UmbraSkins.receber(o.getAsJsonObject("skins"));
+        }
+
+        if (o.has("servers") && o.get("servers").isJsonObject()) {
+            SERVIDORES.clear();
+            for (Map.Entry<String, JsonElement> e : o.getAsJsonObject("servers").entrySet()) {
+                if (e.getValue().isJsonPrimitive()) SERVIDORES.put(e.getKey().toLowerCase(), e.getValue().getAsString());
+            }
         }
 
         if (o.has("capes") && o.get("capes").isJsonObject()) {

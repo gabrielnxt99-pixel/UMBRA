@@ -800,8 +800,31 @@ public final class ClickGuiScreen extends UScreen {
             }
         } catch (Throwable ignored) {
         }
-        Draw.icon("globe", rx, ly - 1, 13, servidor != null ? Theme.GREEN : Theme.DIM);
-        UFont.REGULAR.draw(servidor != null ? servidor : "Não está no seu servidor", rx + 20, ly, 10, servidor != null ? Theme.TEXT : Theme.MUTED);
+        String linhaSv = servidor;
+        int corSv = Theme.TEXT, corIcone = Theme.GREEN;
+        if (linhaSv == null) {
+            String sv = umbra ? com.github.gabrielnxt99pixel.umbra.online.UmbraOnline.servidorDe(n) : null;
+            String meu = com.github.gabrielnxt99pixel.umbra.online.UmbraOnline.meuServidor();
+            if (sv == null) {
+                linhaSv = umbra ? "Servidor não informado" : "Não está no seu servidor";
+                corSv = Theme.MUTED;
+                corIcone = Theme.DIM;
+            } else if (sv.isEmpty()) {
+                linhaSv = "No menu do jogo";
+                corSv = Theme.MUTED;
+                corIcone = Theme.DIM;
+            } else if (sv.equals("singleplayer")) {
+                linhaSv = "Jogando no singleplayer";
+                corIcone = Theme.GOLD_LIGHT;
+            } else if (sv.equals(meu)) {
+                linhaSv = "No mesmo servidor que você";
+            } else {
+                linhaSv = "Jogando em " + sv;
+                corIcone = Theme.GOLD_LIGHT;
+            }
+        }
+        Draw.icon("globe", rx, ly - 1, 13, corIcone);
+        UFont.REGULAR.draw(UFont.REGULAR.trim(linhaSv, 10, rw - 20), rx + 20, ly, 10, corSv);
         ly += 22;
         if (perto != null) {
             Draw.icon("compass", rx, ly - 1, 13, Theme.GOLD_LIGHT);

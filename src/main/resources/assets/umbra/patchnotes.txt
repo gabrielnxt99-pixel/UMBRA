@@ -3,7 +3,7 @@
 ## NOVA
 - Selo dourado do UMBRA ao lado do nick de quem usa o client, no TAB e na nametag
 - Ícone novo do Minecraft na barra de tarefas (logo do UMBRA)
-- Perfil dos amigos: clique no nick na aba Friends para ver skin 3D, status e capa
+- Perfil dos amigos: clique no nick na aba Friends para ver skin 3D, status, capa e em qual servidor ele está jogando
 - Botão Patchs de atualizações no menu inicial, com tudo que mudou em cada build
 - Textures: aba Conjunto, equipa todos os itens de um texture pack com um clique
 ## 81
