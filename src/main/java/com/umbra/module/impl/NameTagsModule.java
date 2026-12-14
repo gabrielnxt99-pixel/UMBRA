@@ -133,8 +133,9 @@ public final class NameTagsModule extends Module implements ModuleManager.World3
     private void drawTag(EntityPlayer p) {
         Draw.begin();
         boolean glad = GLAD.value;
-        String name = glad ? p.getGameProfile().getName() : p.getDisplayName().getFormattedText();
-        float size = 8.5f, nameW = glad ? UFont.MEDIUM.width(name, size) : UFont.MEDIUM.widthMC(name, size);
+        boolean brilho = !glad && NickBrilhanteModule.naNametag() && com.github.gabrielnxt99pixel.umbra.online.UmbraBadge.tem(p.getGameProfile().getName());
+        String name = glad || brilho ? p.getGameProfile().getName() : p.getDisplayName().getFormattedText();
+        float size = 8.5f, nameW = glad || brilho ? UFont.MEDIUM.width(name, size) : UFont.MEDIUM.widthMC(name, size);
         String hp = null;
         float hpW = 0;
         int hpColor = 0xFFFFFFFF;
@@ -163,6 +164,15 @@ public final class NameTagsModule extends Module implements ModuleManager.World3
             x += seloW;
         }
         if (glad) UFont.MEDIUM.draw(name, x, -h + 2.2f, size, amigo ? 0xFF4CFF7A : 0xFFFF4B4B);
+        else if (brilho) {
+            long agora = System.currentTimeMillis();
+            float cx = x;
+            for (int i = 0; i < name.length(); i++) {
+                String c = String.valueOf(name.charAt(i));
+                UFont.MEDIUM.draw(c, cx, -h + 2.2f, size, 0xFF000000 | NickBrilhanteModule.cor(i, agora));
+                cx += UFont.MEDIUM.width(c, size);
+            }
+        }
         else UFont.MEDIUM.drawMC(name, x, -h + 2.2f, size, 0xFFFFFFFF);
         if (hp != null) {
             float hx = x + nameW + gap;

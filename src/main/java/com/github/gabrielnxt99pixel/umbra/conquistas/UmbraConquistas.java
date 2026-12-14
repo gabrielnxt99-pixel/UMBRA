@@ -141,11 +141,11 @@ public final class UmbraConquistas {
     }
 
     public static int corRaridade(String r) {
-        if (COMUM.equals(r)) return 0xFFE8A06A;
-        if (INCOMUM.equals(r)) return 0xFF5BE08A;
-        if (RARA.equals(r)) return 0xFF6FB0FF;
-        if (EPICA.equals(r)) return 0xFFCF95FF;
-        return 0xFFFFD659;
+        if (COMUM.equals(r)) return 0xFEE8A06A;
+        if (INCOMUM.equals(r)) return 0xFE5BE08A;
+        if (RARA.equals(r)) return 0xFE6FB0FF;
+        if (EPICA.equals(r)) return 0xFECF95FF;
+        return 0xFEFFD659;
     }
 
     public static int ordemRaridade(String r) {

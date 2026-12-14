@@ -16,12 +16,16 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class MixinNametagBadgeAgachado {
 
     private static boolean umbra$seloAgachado;
+    private static String umbra$nomeAg;
 
     @Inject(method = "renderName(Lnet/minecraft/entity/EntityLivingBase;DDD)V", at = @At("HEAD"), require = 0)
     private void umbra$inicio(EntityLivingBase e, double x, double y, double z, CallbackInfo ci) {
         umbra$seloAgachado = false;
         try {
-            if (e instanceof EntityPlayer && e.isSneaking()) umbra$seloAgachado = UmbraBadge.tem(((EntityPlayer) e).getGameProfile().getName());
+            if (e instanceof EntityPlayer && e.isSneaking()) {
+                umbra$nomeAg = ((EntityPlayer) e).getGameProfile().getName();
+                umbra$seloAgachado = UmbraBadge.tem(umbra$nomeAg);
+            }
         } catch (Throwable ignored) {
         }
     }
@@ -46,6 +50,25 @@ public abstract class MixinNametagBadgeAgachado {
             UmbraBadge.desenhar(x, y - 0.5f, 8f, a == 0 ? 1f : a / 255f);
         } catch (Throwable ignored) {
         }
-        return f.drawString(s, x + 10, y, cor);
+        return umbra$escreverAg(f, s, x + 10, y, cor);
+    }
+
+    /** escreve a nametag; com o Nick Brilhante ligado, o nick sai com o brilho dourado */
+    private static int umbra$escreverAg(FontRenderer f, String s, int x, int y, int cor) {
+        String nick = umbra$nomeAg;
+        int i = nick == null || !com.umbra.module.impl.NickBrilhanteModule.naNametag() ? -1 : s.indexOf(nick);
+        if (i < 0) return f.drawString(s, x, y, cor);
+        String antes = s.substring(0, i), depois = s.substring(i + nick.length());
+        f.drawString(antes, x, y, cor);
+        int cx = x + f.getStringWidth(antes);
+        long agora = System.currentTimeMillis();
+        int alfa = cor & 0xFF000000;
+        if (alfa == 0) alfa = 0xFF000000;
+        for (int k = 0; k < nick.length(); k++) {
+            char c = nick.charAt(k);
+            f.drawString(String.valueOf(c), cx, y, alfa | com.umbra.module.impl.NickBrilhanteModule.cor(k, agora));
+            cx += f.getCharWidth(c);
+        }
+        return f.drawString(depois, cx, y, cor);
     }
 }

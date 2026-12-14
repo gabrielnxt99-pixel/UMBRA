@@ -46,6 +46,7 @@ public final class Draw {
     }
 
     public static void color(int argb) {
+        argb = Tema.cor(argb);
         GlStateManager.color((argb >> 16 & 255) / 255f, (argb >> 8 & 255) / 255f, (argb & 255) / 255f, (argb >>> 24) / 255f);
     }
 
@@ -91,6 +92,7 @@ public final class Draw {
     }
 
     private static void vc(WorldRenderer wr, float x, float y, int c) {
+        c = Tema.cor(c);
         wr.pos(x, y, 0).color((c >> 16 & 255) / 255f, (c >> 8 & 255) / 255f, (c & 255) / 255f, (c >>> 24) / 255f).endVertex();
     }
 

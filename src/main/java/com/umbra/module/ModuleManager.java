@@ -51,6 +51,9 @@ public final class ModuleManager {
         add(chatStack);
         add(new MacroModule());
         add(new DiscordPrintsModule());
+        add(new SessaoModule());
+        add(new StreamerModule());
+        add(new NickBrilhanteModule());
     }
 
     private void add(Module m) {

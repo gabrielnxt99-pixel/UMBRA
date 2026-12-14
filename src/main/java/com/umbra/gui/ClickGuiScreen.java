@@ -1004,6 +1004,24 @@ public final class ClickGuiScreen extends UScreen {
         UFont.REGULAR.draw("Open menu:  " + GameSettings.getKeyDisplayString(Umbra.KEY_MENU.getKeyCode()), x, cy + 16, 9, Theme.TEXT);
         UFont.REGULAR.draw("Zoom:  " + GameSettings.getKeyDisplayString(Umbra.KEY_ZOOM.getKeyCode()), x, cy + 32, 9, Theme.TEXT);
         UFont.REGULAR.draw("Module binds: select a module and set its Keybind.", x, cy + 50, 8, Theme.DIM);
+
+        // tema do client
+        float tx = x + 360, ty = y + 34;
+        UFont.SEMIBOLD.spaced("TEMA DO CLIENT", tx, ty, 7, 0.6f, Theme.MUTED);
+        UFont.REGULAR.draw("Troca a cor de todos os menus do UMBRA.", tx, ty + 14, 8, Theme.DIM);
+        for (int i = 0; i < com.umbra.render.Tema.NOMES.length; i++) {
+            float bx = tx + (i % 3) * 84, by = ty + 32 + (i / 3) * 34;
+            boolean sel = com.umbra.render.Tema.atual() == i, h = hover(bx, by, 78, 28);
+            int amostra = com.umbra.render.Tema.AMOSTRA[i] & 0x00FFFFFF | 0xFE000000;
+            Draw.panel(bx, by, 78, 28, 8, sel ? 0xFF2A2417 : (h ? Theme.CARD_HOVER : Theme.CARD), sel ? amostra : (h ? 0x99FFFFFF : Theme.LINE));
+            Draw.circle(bx + 14, by + 14, 6, amostra);
+            UFont.MEDIUM.middle(com.umbra.render.Tema.NOMES[i], bx + 25, by + 14, 8.5f, sel ? 0xFFFFFFFF : Theme.TEXT);
+            final int idx = i;
+            hit(bx, by, 78, 28, () -> {
+                clickSound();
+                com.umbra.render.Tema.escolher(idx);
+            });
+        }
     }
 
     private void drawStatusBar() {

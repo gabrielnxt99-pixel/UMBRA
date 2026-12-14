@@ -19,6 +19,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class MixinNametagBadge {
 
     private static boolean umbra$selo;
+    private static String umbra$nome;
 
     @Inject(method = "renderLivingLabel", at = @At("HEAD"), require = 0)
     private void umbra$inicio(Entity e, String str, double x, double y, double z, int dist, CallbackInfo ci) {
@@ -27,6 +28,7 @@ public abstract class MixinNametagBadge {
             if (e instanceof EntityPlayer && str != null) {
                 String nome = ((EntityPlayer) e).getGameProfile().getName();
                 umbra$selo = nome != null && str.contains(nome) && UmbraBadge.tem(nome);
+                umbra$nome = nome;
             }
         } catch (Throwable ignored) {
         }
@@ -52,6 +54,25 @@ public abstract class MixinNametagBadge {
             UmbraBadge.desenhar(x, y - 0.5f, 8f, a == 0 ? 1f : a / 255f);
         } catch (Throwable ignored) {
         }
-        return f.drawString(s, x + 10, y, cor);
+        return umbra$escrever(f, s, x + 10, y, cor);
+    }
+
+    /** escreve a nametag; com o Nick Brilhante ligado, o nick sai com o brilho dourado */
+    private static int umbra$escrever(FontRenderer f, String s, int x, int y, int cor) {
+        String nick = umbra$nome;
+        int i = nick == null || !com.umbra.module.impl.NickBrilhanteModule.naNametag() ? -1 : s.indexOf(nick);
+        if (i < 0) return f.drawString(s, x, y, cor);
+        String antes = s.substring(0, i), depois = s.substring(i + nick.length());
+        f.drawString(antes, x, y, cor);
+        int cx = x + f.getStringWidth(antes);
+        long agora = System.currentTimeMillis();
+        int alfa = cor & 0xFF000000;
+        if (alfa == 0) alfa = 0xFF000000;
+        for (int k = 0; k < nick.length(); k++) {
+            char c = nick.charAt(k);
+            f.drawString(String.valueOf(c), cx, y, alfa | com.umbra.module.impl.NickBrilhanteModule.cor(k, agora));
+            cx += f.getCharWidth(c);
+        }
+        return f.drawString(depois, cx, y, cor);
     }
 }

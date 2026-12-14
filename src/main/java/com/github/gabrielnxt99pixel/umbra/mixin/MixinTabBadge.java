@@ -24,7 +24,12 @@ public abstract class MixinTabBadge {
             if (info == null || info.getGameProfile() == null) return;
             String r = cir.getReturnValue();
             if (r == null || r.contains(UmbraBadge.MARCA)) return;
-            if (UmbraBadge.tem(info.getGameProfile().getName())) cir.setReturnValue(UmbraBadge.MARCA + UmbraBadge.ESPACO + r);
+            String nick = info.getGameProfile().getName();
+            if (!UmbraBadge.tem(nick)) return;
+            int i = nick == null ? -1 : r.indexOf(nick);
+            // o nick fica entre duas marcas invisiveis para ser desenhado com o brilho dourado
+            if (i >= 0) r = r.substring(0, i) + UmbraBadge.NICK_INI + nick + UmbraBadge.NICK_FIM + r.substring(i + nick.length());
+            cir.setReturnValue(UmbraBadge.MARCA + UmbraBadge.ESPACO + r);
         } catch (Throwable ignored) {
         }
     }
@@ -39,6 +44,19 @@ public abstract class MixinTabBadge {
             } catch (Throwable ignored) {
             }
         }
-        return f.drawStringWithShadow(s, x, y, cor);
+        int a = s == null ? -1 : s.indexOf(UmbraBadge.NICK_INI), b = a < 0 ? -1 : s.indexOf(UmbraBadge.NICK_FIM, a);
+        if (a < 0 || b < 0) return f.drawStringWithShadow(s, x, y, cor);
+        String antes = s.substring(0, a), nick = s.substring(a + UmbraBadge.NICK_INI.length(), b), depois = s.substring(b + UmbraBadge.NICK_FIM.length());
+        f.drawStringWithShadow(antes, x, y, cor);
+        float cx = x + f.getStringWidth(antes);
+        long agora = System.currentTimeMillis();
+        int alfa = cor & 0xFF000000;
+        if (alfa == 0) alfa = 0xFF000000;
+        for (int i = 0; i < nick.length(); i++) {
+            char c = nick.charAt(i);
+            f.drawStringWithShadow(String.valueOf(c), cx, y, alfa | com.umbra.module.impl.NickBrilhanteModule.cor(i, agora));
+            cx += f.getCharWidth(c);
+        }
+        return f.drawStringWithShadow(depois, cx, y, cor);
     }
 }
