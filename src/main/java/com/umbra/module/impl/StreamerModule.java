@@ -23,8 +23,10 @@ public final class StreamerModule extends Module {
     private static final Setting[] SETTINGS = {IP, NICKS, PRIVADAS, MEU_NICK};
 
     private static final Pattern PM = Pattern.compile(
-            "(?i)(whispers|sussurr|\\[\\s*msg|\\[\\s*privad|\\bprivado\\b|\\btell\\b|^\\s*\\(?\\s*(de|para|from|to)\\s+\\S+\\s*\\)?\\s*[:»>]"
-                    + "|\\[\\s*\\S+\\s*(->|➜|»)\\s*\\S+\\s*\\]|^\\s*\\S+\\s*(->|➜)\\s*(eu|voce|você|me|you)\\b)");
+            "(?i)(\\bwhispers\\b|\\bsussurr|\\[\\s*msg\\b|\\[\\s*privad|\\[\\s*pm\\b"
+                    + "|^\\s*[\\(\\[]\\s*(de|para|from|to)\\s+\\S+\\s*[\\)\\]]"
+                    + "|\\[\\s*\\S+\\s*(->|➜|»)\\s*\\S+\\s*\\]"
+                    + "|^\\s*\\S+\\s*(->|➜)\\s*(eu|voce|você|me|you)\\b)");
 
     public static StreamerModule INSTANCIA;
     private static String ipAtual = "", ipCurto = "";

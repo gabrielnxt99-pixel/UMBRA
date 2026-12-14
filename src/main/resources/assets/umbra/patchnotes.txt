@@ -1,6 +1,17 @@
 # Patchs de atualizacoes do UMBRA (menu inicial, canto inferior direito)
 # "## NOVA" vira "Build <numero desta versao>". Cada "- " e um topico.
 ## NOVA
+- Conquistas: 52 medalhas para colecionar, de Comum a Lendária (aba Conquistas no menu)
+- Níveis UMBRA: ganhe XP jogando e desbloqueando medalhas
+- Aviso animado na tela quando você desbloqueia uma medalha
+- Perfil dos amigos mostra o nível e as 3 melhores medalhas
+- Nick dourado com brilho no TAB para quem usa o UMBRA (na nametag é opcional: módulo Shiny Nick)
+- Modo streamer: esconde IP do servidor, nicks no chat e mensagens privadas (módulo Streamer Mode)
+- Aba Prints: veja, apague ou mande seus prints pro Discord de novo
+- Temas do client: Dourado, Roxo, Vermelho, Azul, Verde e Rosa (Settings)
+- Tempo de sessão na HUD, com aviso opcional depois de X horas (módulo Session Time)
+- .config enviar / .config usar: compartilhe sua config com um código
+## 86
 - Prints no Discord: o F2 manda o print direto pra um canal (copie o link do webhook e digite .discord colar)
 ## 84
 - Selo dourado do UMBRA ao lado do nick de quem usa o client, no TAB e na nametag
