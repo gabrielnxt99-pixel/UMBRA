@@ -1,6 +1,14 @@
 # Patchs de atualizacoes do UMBRA (menu inicial, canto inferior direito)
 # "## NOVA" vira "Build <numero desta versao>". Cada "- " e um topico.
 ## NOVA
+- Vitrine de medalhas: escolha as 3 que aparecem no seu perfil (aba Conquistas)
+- Menu inicial com você em 3D: sua skin, capa e pet, acenando
+- Guarda-roupa: salve combinações de skin, capa e cosméticos (botão na aba Cosmetics)
+- Chat sem limite: guarda todo o histórico da sessão
+- Botão direito numa mensagem do chat copia o texto
+- Ctrl+F com o chat aberto busca no histórico
+- Ping em número colorido no TAB (módulo Tab Ping)
+- Bloco de notas dentro do jogo (módulo Notepad: coloque uma tecla)
 - Temas do client: agora são 24 cores, incluindo Prata, Grafite e Arco-íris animado (Settings)
 ## 92
 - Conquistas: 52 medalhas para colecionar, de Comum a Lendária (aba Conquistas no menu)
