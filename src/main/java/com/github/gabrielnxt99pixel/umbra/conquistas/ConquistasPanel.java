@@ -25,7 +25,9 @@ public final class ConquistasPanel {
     private static int colunas;
     private static final List<Medalha> VISIVEIS = new ArrayList<Medalha>();
     private static final float[] pilX = new float[UmbraConquistas.CATEGORIAS.length + 1], pilW = new float[UmbraConquistas.CATEGORIAS.length + 1];
-    private static float pilY;
+    private static float pilY, vitX, vitY, vitW;
+    private static String avisoVitrine = "";
+    private static long avisoVitrineEm;
 
     private ConquistasPanel() {}
 
@@ -40,6 +42,7 @@ public final class ConquistasPanel {
     // ------------------------------------------------------------------ esquerda: nivel + detalhes
 
     private static void painelEsquerdo() {
+        vitW = 0;
         float x = L, y = T, w = Math.max(220, Math.min(260, W * 0.3f)), h = H;
         Draw.panel(x, y, w, h, 12, 0xFF14120C, 0x88E0B03F);
         Draw.moldura(x, y, w, h, 12);
@@ -107,6 +110,15 @@ public final class ConquistasPanel {
         if (tem) {
             String d = new SimpleDateFormat("dd/MM/yyyy").format(new Date(UmbraConquistas.quando(m.id)));
             UFont.MEDIUM.center("Desbloqueada em " + d, x + w / 2f, ly, 9, 0xFF3DDC84);
+            // vitrine do perfil
+            boolean na = UmbraConquistas.naVitrine(m.id);
+            vitX = x + 20; vitY = Math.min(ly + 18, y + h - 36); vitW = w - 40;
+            boolean em = in(mxv, myv, vitX, vitY, vitW, 26);
+            Draw.panel(vitX, vitY, vitW, 26, 13, na ? 0xFFE0AB2F : (em ? 0xFF2A2417 : 0xFF16140E), na ? 0xFFFFD36B : (em ? 0xFFFFD36B : 0xFF5E4E2A));
+            String tv = na ? "Na vitrine do perfil  ✓" : "Mostrar no perfil (" + UmbraConquistas.tamanhoVitrine() + "/3)";
+            UFont.MEDIUM.center(tv, x + w / 2f, vitY + 8, 9, na ? 0xFF1A1408 : TEXTO);
+            if (!avisoVitrine.isEmpty() && System.currentTimeMillis() - avisoVitrineEm < 2500)
+                UFont.REGULAR.center(avisoVitrine, x + w / 2f, vitY - 13, 8, 0xFFF0525A);
         } else if (m.contador != null && m.meta > 0) {
             long v = Math.min(m.meta, UmbraConquistas.contador(m.contador));
             float pp = v / (float) m.meta;
@@ -213,6 +225,14 @@ public final class ConquistasPanel {
 
     public static boolean clicar(float x, float y, int botao) {
         if (botao != 0 || !in(x, y, L, T, W, H)) return false;
+        if (vitW > 0 && UmbraConquistas.tem(selecionada) && in(x, y, vitX, vitY, vitW, 26)) {
+            if (!UmbraConquistas.alternarVitrine(selecionada)) {
+                avisoVitrine = UmbraConquistas.tamanhoVitrine() >= 3 ? "Vitrine cheia: tire uma medalha primeiro" : "Sem conexão com o UMBRA agora";
+                avisoVitrineEm = System.currentTimeMillis();
+            }
+            som();
+            return true;
+        }
         for (int i = 0; i < pilX.length; i++) {
             if (pilW[i] > 0 && in(x, y, pilX[i], pilY, pilW[i], 24)) {
                 categoria = i - 1;

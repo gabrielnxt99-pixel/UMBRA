@@ -36,6 +36,21 @@ public final class BonecoSkin {
             return p;
         }
 
+        /** Acenando com a mao direita de vez em quando (t em segundos); o resto do tempo fica parado respirando. */
+        public static Pose acenando(Pose p, double t) {
+            double ciclo = t % 7.0;
+            float resp = (float) Math.sin(t * 1.6) * 3f;
+            p.bracoEsq = -10f - resp; p.pernaDir = -6f; p.pernaEsq = 6f; p.abre = 4f;
+            if (ciclo < 2.2) {
+                double sobe = Math.min(1.0, Math.min(ciclo / 0.35, (2.2 - ciclo) / 0.35));
+                p.bracoDir = (float) (10f + (160f - 10f) * sobe + Math.sin(ciclo * 14.0) * 14f * sobe);
+                p.abre = (float) (4f + 18f * sobe);
+            } else {
+                p.bracoDir = 10f + resp;
+            }
+            return p;
+        }
+
         /** Andando: fase em radianos (o tempo passa a fase). */
         public static Pose andando(double fase) {
             return andando(new Pose(), fase);

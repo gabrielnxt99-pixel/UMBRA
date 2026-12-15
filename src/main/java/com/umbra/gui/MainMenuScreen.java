@@ -21,7 +21,45 @@ public final class MainMenuScreen extends UScreen {
     private float CW = 138;
 
     private final float[] hoverAnim = new float[5];
-    private float editAnim, bgAnim, notasAnim;
+    private float editAnim, bgAnim, notasAnim, giroBoneco = 24f;
+    private final com.github.gabrielnxt99pixel.umbra.cosmetics.BonecoSkin.Pose poseMenu = com.github.gabrielnxt99pixel.umbra.cosmetics.BonecoSkin.Pose.parado();
+
+    /** voce em 3D no menu: sua skin, capa e pet, acenando de vez em quando e olhando para o mouse */
+    private void bonecoMenu() {
+        if (vw < 620 || vh < 360) return;
+        try {
+            net.minecraft.util.ResourceLocation skin = com.umbra.Umbra.skins().selfTexture();
+            boolean fino = com.umbra.Umbra.skins().selfSlim();
+            if (skin == null) {
+                skin = com.github.gabrielnxt99pixel.umbra.cosmetics.BonecoSkin.skinDaConta();
+                fino = com.github.gabrielnxt99pixel.umbra.cosmetics.BonecoSkin.contaFina();
+            }
+            if (skin == null) return;
+            String capaId = com.github.gabrielnxt99pixel.umbra.online.UmbraCapes.selecionada();
+            final net.minecraft.util.ResourceLocation capa = capaId == null || capaId.isEmpty() ? null : com.github.gabrielnxt99pixel.umbra.online.UmbraCapes.textura(capaId);
+            final float altura = Math.min(vh * 0.40f, 200f), cx = vw - Math.max(120f, vw * 0.15f), pe = vh - 80;
+            float alvo = 18f + Math.max(-40f, Math.min(40f, (mx - cx) / vw * 120f));
+            giroBoneco += (alvo - giroBoneco) * 0.06f;
+            final float giro = giroBoneco;
+            final double t = System.currentTimeMillis() / 1000.0;
+            com.github.gabrielnxt99pixel.umbra.cosmetics.BonecoSkin.Pose.acenando(poseMenu, t);
+            Draw.glow(cx - altura * 0.25f, pe - altura * 0.55f, altura * 0.5f, altura * 0.5f, altura * 0.45f, 0x30FFC53D);
+            Draw.round(cx - altura * 0.22f, pe - 3, altura * 0.44f, 7, 3.5f, 0x55000000);
+            final net.minecraft.util.ResourceLocation sk = skin;
+            final boolean fn = fino;
+            Runnable boneco = () -> com.github.gabrielnxt99pixel.umbra.cosmetics.BonecoSkin.desenhar(sk, fn, capa, cx, pe, altura, giro, 6f, poseMenu);
+            String pet = com.github.gabrielnxt99pixel.umbra.cosmetics.UmbraCosmetics.estilo(
+                    com.github.gabrielnxt99pixel.umbra.cosmetics.UmbraCosmetics.meu(com.github.gabrielnxt99pixel.umbra.cosmetics.UmbraCosmetics.PET));
+            if (pet != null && !pet.isEmpty() && com.github.gabrielnxt99pixel.umbra.cosmetics.PetsUmbra.existe(pet)) {
+                float esc = com.github.gabrielnxt99pixel.umbra.cosmetics.UmbraCosmetics.tamanho(com.github.gabrielnxt99pixel.umbra.cosmetics.UmbraCosmetics.PET) / 100f;
+                com.github.gabrielnxt99pixel.umbra.cosmetics.PetsUmbra.cena(pet, cx, pe, altura, giro, 6f, (float) t, boneco, esc);
+            } else {
+                boneco.run();
+            }
+            Draw.begin();
+        } catch (Throwable ignored) {
+        }
+    }
     private static final float NOTAS_W = 172, NOTAS_H = 24;
     private long last = System.currentTimeMillis();
 
@@ -71,6 +109,8 @@ public final class MainMenuScreen extends UScreen {
         Draw.panel(bx, by, bw, bh, bh / 2, Draw.mix(0xFF2A2720, 0xFF403B2F, editAnim), Draw.mix(0x30FFFFFF, 0x99FFD87C, editAnim));
         Draw.icon("pencil", bx + 13, by + 6, 12, 0xFFFFE7B0);
         UFont.MEDIUM.middle("Edit Profile", bx + 31, by + bh / 2, 8.5f, Theme.TEXT);
+
+        bonecoMenu();
 
         // Patchs de atualizacoes (canto inferior direito)
         float nx = vw - NOTAS_W - 16, ny = vh - 54;

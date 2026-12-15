@@ -23,13 +23,37 @@ public abstract class MixinTabBadge {
         try {
             if (info == null || info.getGameProfile() == null) return;
             String r = cir.getReturnValue();
-            if (r == null || r.contains(UmbraBadge.MARCA)) return;
+            if (r == null || r.contains(UmbraBadge.MARCA) || r.endsWith(UmbraBadge.PING_ESPACO)) return;
+            // espaco extra no fim para caber o ping em numero
+            if (com.umbra.module.impl.TabPingModule.ligado()) {
+                r = r + UmbraBadge.PING_ESPACO;
+                cir.setReturnValue(r);
+            }
             String nick = info.getGameProfile().getName();
             if (!UmbraBadge.tem(nick)) return;
             int i = nick == null ? -1 : r.indexOf(nick);
             // o nick fica entre duas marcas invisiveis para ser desenhado com o brilho dourado
             if (i >= 0) r = r.substring(0, i) + UmbraBadge.NICK_INI + nick + UmbraBadge.NICK_FIM + r.substring(i + nick.length());
             cir.setReturnValue(UmbraBadge.MARCA + UmbraBadge.ESPACO + r);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    @Inject(method = "drawPing", at = @At("HEAD"), cancellable = true, require = 0)
+    private void umbra$pingNumero(int largura, int x, int y, NetworkPlayerInfo info, org.spongepowered.asm.mixin.injection.callback.CallbackInfo ci) {
+        if (!com.umbra.module.impl.TabPingModule.ligado() || info == null) return;
+        try {
+            FontRenderer f = net.minecraft.client.Minecraft.getMinecraft().fontRendererObj;
+            int ping = info.getResponseTime();
+            String t = ping <= 0 ? "?" : String.valueOf(Math.min(9999, ping));
+            net.minecraft.client.renderer.GlStateManager.pushMatrix();
+            float esc = 0.75f;
+            float tx = x + largura - 1 - f.getStringWidth(t) * esc, ty = y + 1.5f;
+            net.minecraft.client.renderer.GlStateManager.translate(tx, ty, 0);
+            net.minecraft.client.renderer.GlStateManager.scale(esc, esc, 1);
+            f.drawStringWithShadow(t, 0, 0, com.umbra.module.impl.TabPingModule.cor(ping));
+            net.minecraft.client.renderer.GlStateManager.popMatrix();
+            ci.cancel();
         } catch (Throwable ignored) {
         }
     }

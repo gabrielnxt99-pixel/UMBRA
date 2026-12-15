@@ -243,8 +243,14 @@ public final class UmbraCosmeticsPanel {
         Draw.icon("shirt", x + 18, y + 16, 36, ROXO_CLARO);
         float sw = Math.min(210, w * 0.28f), sx = x + w - sw - 16, sy = y + 20;
         UFont.SEMIBOLD.draw("Cosmetics", x + 64, y + 14, 22, 0xFFFFFFFF);
-        UFont.REGULAR.draw(UFont.REGULAR.trim("Personalize seu personagem com estilos únicos!", 12, sx - (x + 64) - 12),
+        UFont.REGULAR.draw(UFont.REGULAR.trim("Personalize seu personagem com estilos únicos!", 12, sx - 126 - (x + 64) - 12),
                 x + 64, y + 41, 12, CINZA);
+        // guarda-roupa
+        float gbx = sx - 126, gby = sy;
+        boolean gem = in(mxv, myv, gbx, gby, 118, 30);
+        Draw.panel(gbx, gby, 118, 30, 15, gem ? 0xFF2A2417 : 0xFF0F0D09, gem ? 0xFFFFD36B : 0xFF5E4E2A);
+        Draw.icon("shirt", gbx + 12, gby + 8, 14, 0xFFFFD36B);
+        UFont.MEDIUM.middle("Guarda-roupa", gbx + 32, gby + 15, 10.5f, TEXTO);
         Draw.panel(sx, sy, sw, 30, 15, 0xFF0F0D09, buscaAtiva ? ROXO : 0xFF5E4E2A);
         Draw.icon("search", sx + 12, sy + 8, 14, CINZA);
         String t = busca.isEmpty() && !buscaAtiva ? "Pesquisar cosméticos..." :
@@ -801,6 +807,15 @@ public final class UmbraCosmeticsPanel {
         if (in(x, y, L, T, w, areaH)) { girando = true; ultimoX = x; ultimoY = y; return true; }
 
         // ---- direita ----
+        {
+            float dx = dirX(), dw = L + Wd - dx, dsw = Math.min(210, dw * 0.28f), dsx = dx + dw - dsw - 16;
+            if (in(x, y, dsx - 126, T + 20, 118, 30)) {
+                som();
+                net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getMinecraft();
+                mc.displayGuiScreen(new GuardaRoupaScreen(mc.currentScreen));
+                return true;
+            }
+        }
         float dx = dirX(), dw = L + Wd - dx;
         float sw = Math.min(210, dw * 0.28f), sx = dx + dw - sw - 16, sy = T + 20;
         buscaAtiva = in(x, y, sx, sy, sw, 30);

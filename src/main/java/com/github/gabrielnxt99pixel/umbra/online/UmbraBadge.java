@@ -19,6 +19,8 @@ public final class UmbraBadge {
     public static final String MARCA = "§z";
     /** espaco reservado para o selo (3 espacos = 12 px: 8 do selo + 4 de folga) */
     public static final String ESPACO = "   ";
+    /** espaco no fim do nome no TAB para o ping em numero caber (com uma marca invisivel no fim) */
+    public static final String PING_ESPACO = "    \u00a7w";
     /** marcas invisiveis em volta do nick (codigos de cor que nao existem: o Minecraft ignora) */
     public static final String NICK_INI = "\u00a7y", NICK_FIM = "\u00a7x";
 

@@ -198,6 +198,16 @@ public final class UmbraCosmetics {
         return v;
     }
 
+    /** Guarda-roupa: troca todos os cosmeticos de uma vez pelos de uma combinacao salva */
+    public static void aplicarTodos(Map<String, String> combinacao) {
+        meus.clear();
+        if (combinacao != null) for (String cat : CATEGORIAS) {
+            String v = combinacao.get(cat);
+            if (v != null && !v.isEmpty()) meus.put(cat, v);
+        }
+        mudou();
+    }
+
     /** "Remove all my cosmetics": desliga tudo (some para voce e para os outros) */
     public static void removerTodos() {
         meus.clear();

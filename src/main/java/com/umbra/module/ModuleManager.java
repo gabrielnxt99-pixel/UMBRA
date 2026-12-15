@@ -54,6 +54,8 @@ public final class ModuleManager {
         add(new SessaoModule());
         add(new StreamerModule());
         add(new NickBrilhanteModule());
+        add(new TabPingModule());
+        add(new NotasModule());
     }
 
     private void add(Module m) {

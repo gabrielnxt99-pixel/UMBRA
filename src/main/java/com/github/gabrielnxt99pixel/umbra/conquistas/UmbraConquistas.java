@@ -167,6 +167,29 @@ public final class UmbraConquistas {
     private static final Map<String, Object[]> PERFIS = new ConcurrentHashMap<String, Object[]>();
 
     public static boolean tem(String id) { return TENHO.containsKey(id); }
+
+    /** medalhas que voce escolheu mostrar no perfil (ate 3) */
+    private static final List<String> VITRINE = new java.util.concurrent.CopyOnWriteArrayList<String>();
+
+    public static boolean naVitrine(String id) { return VITRINE.contains(id); }
+    public static int tamanhoVitrine() { return VITRINE.size(); }
+
+    /** poe ou tira da vitrine; false se a vitrine estiver cheia ou sem conexao */
+    public static boolean alternarVitrine(String id) {
+        List<String> nova = new ArrayList<String>(VITRINE);
+        if (nova.contains(id)) nova.remove(id);
+        else if (nova.size() >= 3 || !tem(id)) return false;
+        else nova.add(id);
+        JsonObject o = new JsonObject();
+        o.addProperty("type", "vitrine");
+        JsonArray a = new JsonArray();
+        for (String s2 : nova) a.add(new com.google.gson.JsonPrimitive(s2));
+        o.add("ids", a);
+        if (!UmbraOnline.enviarJson(o)) return false;
+        VITRINE.clear();
+        VITRINE.addAll(nova);
+        return true;
+    }
     public static long quando(String id) { Long t = TENHO.get(id); return t == null ? 0 : t; }
     public static int quantas() { return TENHO.size(); }
     public static int xp() { return xp; }
@@ -204,6 +227,12 @@ public final class UmbraConquistas {
                 for (Map.Entry<String, JsonElement> e : o.getAsJsonObject("c").entrySet()) {
                     try { CONTADORES.put(e.getKey(), e.getValue().getAsLong()); } catch (Exception ignored) {}
                 }
+            }
+            if (o.has("vit") && o.get("vit").isJsonArray()) {
+                List<String> v = new ArrayList<String>();
+                for (JsonElement e : o.getAsJsonArray("vit")) v.add(e.getAsString());
+                VITRINE.clear();
+                VITRINE.addAll(v);
             }
             if (o.has("xp")) xp = o.get("xp").getAsInt();
             if (o.has("lv")) nivel = o.get("lv").getAsInt();
